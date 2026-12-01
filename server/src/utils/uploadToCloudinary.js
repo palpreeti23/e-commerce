@@ -14,7 +14,7 @@ function uploadToCloudinary(buffer) {
       },
     );
 
-    Readable.from(buffer).pipe(uploadStream);
+    Readable.from([buffer]).pipe(uploadStream);
   });
 }
 

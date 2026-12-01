@@ -1,5 +1,5 @@
 import React from "react";
-import products from "../../data/Products";
+
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { setCategory } from "../../store/CategorySlice";
@@ -13,10 +13,10 @@ function MainBanner() {
     navigate("/itemspage");
   };
   return (
-    <div className=" w-full h-auto bg-blue-100  rounded-lg">
-      <div className="w-full h-80 flex items-center">
+    <div className="h-auto bg-blue-100 rounded-lg mx-8 my-4 shadow-sm ">
+      <div className="w-full h-90 flex items-center">
         <div className="w-2/3 flex flex-col items-center justify-center font-serif px-5">
-          <h2 className="text-2xl md:text-4xl font-bold w-60 text-left my-2 text-black">
+          <h2 className="text-2xl md:text-6xl font-bold w-60 text-left my-2 text-black">
             FA<span className="text-orange-400">SHI</span>ON{" "}
             <span className="">FINDS</span>
           </h2>

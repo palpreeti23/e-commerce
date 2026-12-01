@@ -19,6 +19,22 @@ const productSchema = new mongoose.Schema(
       min: 0,
     },
     stock: { type: Number, min: 0 , default:0},
+    rating: {
+  type: Number,
+  min: 0,
+  max: 5,
+  default: 0,
+},
+discount: {
+  type: Number,
+  min: 0,
+  max: 100,
+  default: 0,
+},
+highlight: {
+  type: [String],
+  default: [],
+},
     image: {
       type: String,
       required: true,

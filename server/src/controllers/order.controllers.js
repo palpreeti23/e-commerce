@@ -5,9 +5,11 @@ import razorpay from "../config/razorpay.js";
 import Order from "../models/order.models.js";
 import crypto from "node:crypto";
 
+
 async function placeOrder(req, res) {
   try {
     const userId = req.user._id;
+
     const {
       checkoutType,
       productId,
@@ -46,12 +48,12 @@ async function placeOrder(req, res) {
       requiredFields.some(
         (field) =>
           typeof shippingAddress[field] !== "string" ||
-          !shippingAddress[field].trim(),
+          !shippingAddress[field].trim()
       )
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please provide a complete shipping address!!",
+        message: "Please provide a complete shipping address!",
       });
     }
 
@@ -79,6 +81,7 @@ async function placeOrder(req, res) {
 
     let cartItems = [];
 
+    // CART CHECKOUT
     if (checkoutType === "cart") {
       if (!user.cart || user.cart.length === 0) {
         return res.status(400).json({
@@ -91,11 +94,16 @@ async function placeOrder(req, res) {
         productId: item.product,
         quantity: item.quantity,
       }));
-    } else if (checkoutType === "selected") {
+    }
+
+    // SELECTED PRODUCTS CHECKOUT
+    else if (checkoutType === "selected") {
       if (
         !Array.isArray(selectedProductIds) ||
         selectedProductIds.length === 0 ||
-        !selectedProductIds.every((id) => mongoose.isValidObjectId(id))
+        !selectedProductIds.every((id) =>
+          mongoose.isValidObjectId(id)
+        )
       ) {
         return res.status(400).json({
           success: false,
@@ -104,7 +112,7 @@ async function placeOrder(req, res) {
       }
 
       const selectedItems = user.cart.filter((item) =>
-        selectedProductIds.includes(item.product.toString()),
+        selectedProductIds.includes(item.product.toString())
       );
 
       if (selectedItems.length !== selectedProductIds.length) {
@@ -118,7 +126,10 @@ async function placeOrder(req, res) {
         productId: item.product,
         quantity: item.quantity,
       }));
-    } else if (checkoutType === "buyNow") {
+    }
+
+    // BUY NOW CHECKOUT
+    else if (checkoutType === "buyNow") {
       cartItems = [
         {
           productId,
@@ -128,9 +139,11 @@ async function placeOrder(req, res) {
     }
 
     let subtotal = 0;
+
     const orderItems = [];
     const productsToUpdate = [];
 
+    // FETCH PRODUCTS AND CALCULATE PRICES
     for (const item of cartItems) {
       const product = await Product.findById(item.productId);
 
@@ -155,14 +168,22 @@ async function placeOrder(req, res) {
         });
       }
 
-      const itemTotal = product.price * item.quantity;
+      // APPLY PRODUCT DISCOUNT
+      const discount = product.discount || 0;
+
+      const finalPrice = Math.round(
+        product.price - (product.price * discount) / 100
+      );
+
+      const itemTotal = finalPrice * item.quantity;
+
       subtotal += itemTotal;
 
       orderItems.push({
         product: product._id,
         name: product.name,
         image: product.image,
-        price: product.price,
+        price: finalPrice,
         quantity: item.quantity,
       });
 
@@ -172,7 +193,9 @@ async function placeOrder(req, res) {
       });
     }
 
-    const shippingFee = 0;
+    // DELIVERY CHARGE
+    const shippingFee = 40;
+
     const totalAmount = subtotal + shippingFee;
 
     const orderData = {
@@ -188,7 +211,7 @@ async function placeOrder(req, res) {
       orderStatus: "placed",
     };
 
-    //RAZORPAY PAYMENT
+    // RAZORPAY PAYMENT
     if (paymentMethod === "online") {
       const razorpayOrder = await razorpay.orders.create({
         amount: Math.round(totalAmount * 100),
@@ -202,7 +225,7 @@ async function placeOrder(req, res) {
 
       return res.status(200).json({
         success: true,
-        message: "Razorpay order creted successfully!",
+        message: "Razorpay order created successfully!",
         order,
         razorpayKeyId: process.env.RAZORPAY_KEY_ID,
         razorpayOrderId: razorpayOrder.id,
@@ -211,10 +234,13 @@ async function placeOrder(req, res) {
       });
     }
 
-    //payment by COD
+    // CASH ON DELIVERY
     const [order] = await Order.create([orderData]);
+
     const deductedProducts = [];
+
     try {
+      // DEDUCT PRODUCT STOCK
       for (const item of productsToUpdate) {
         const updatedProduct = await Product.findOneAndUpdate(
           {
@@ -224,21 +250,25 @@ async function placeOrder(req, res) {
           {
             $inc: { stock: -item.quantity },
           },
-          { new: true },
+          { new: true }
         );
 
         if (!updatedProduct) {
-          throw new Error("Product stock changed. Please try again!");
+          throw new Error(
+            "Product stock changed. Please try again!"
+          );
         }
+
         deductedProducts.push(item);
       }
 
-      // clear cart
+      // CLEAR CART AFTER ORDER PLACEMENT
       if (checkoutType === "cart") {
         user.cart = [];
       } else if (checkoutType === "selected") {
         user.cart = user.cart.filter(
-          (item) => !selectedProductIds.includes(item.product.toString()),
+          (item) =>
+            !selectedProductIds.includes(item.product.toString())
         );
       }
 
@@ -246,8 +276,7 @@ async function placeOrder(req, res) {
         await user.save();
       }
     } catch (error) {
-      //restore deducted stock if something fails
-
+      // RESTORE STOCK IF ORDER PLACEMENT FAILS
       for (const item of deductedProducts) {
         await Product.findByIdAndUpdate(item.productId, {
           $inc: { stock: item.quantity },
@@ -255,22 +284,25 @@ async function placeOrder(req, res) {
       }
 
       await Order.findByIdAndDelete(order._id);
+
       throw error;
     }
 
     return res.status(201).json({
       success: true,
-      message: "Order placing successfully!",
+      message: "Order placed successfully!",
       order,
     });
   } catch (error) {
-    console.error("Error placing an order", error);
+    console.error("Error placing an order:", error);
+
     return res.status(500).json({
       success: false,
-      message: "Error placing an order!",
+      message: error.message || "Error placing an order!",
     });
   }
 }
+
 
 async function getMyOrders(req, res) {
   try {
@@ -463,31 +495,41 @@ async function updateOrderStatus(req, res) {
   }
 }
 
+
 async function verifyRazorpayPayment(req, res) {
+  let session;
+
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
-      req.body;
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+    } = req.body;
 
     // 1. Validate payment details
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if (
+      !razorpay_order_id ||
+      !razorpay_payment_id ||
+      !razorpay_signature
+    ) {
       return res.status(400).json({
         success: false,
         message: "Payment details are required!",
       });
     }
 
-    // 2. Generate signature using Razorpay secret
+    // 2. Verify Razorpay signature
     const generatedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
 
-    // 3. Compare generated and received signatures safely
     const generatedBuffer = Buffer.from(generatedSignature, "hex");
     const receivedBuffer = Buffer.from(razorpay_signature, "hex");
 
     const isAuthentic =
       generatedBuffer.length === receivedBuffer.length &&
+      generatedBuffer.length > 0 &&
       crypto.timingSafeEqual(generatedBuffer, receivedBuffer);
 
     if (!isAuthentic) {
@@ -497,7 +539,7 @@ async function verifyRazorpayPayment(req, res) {
       });
     }
 
-    // 4. Find the order belonging to the logged-in user
+    // 3. Find the order belonging to the logged-in user
     const order = await Order.findOne({
       razorpayOrderId: razorpay_order_id,
       user: req.user._id,
@@ -510,8 +552,15 @@ async function verifyRazorpayPayment(req, res) {
       });
     }
 
-    // 5. Prevent processing the same payment twice
+    // 4. Prevent duplicate verification
     if (order.paymentStatus === "paid") {
+      if (order.razorpayPaymentId !== razorpay_payment_id) {
+        return res.status(400).json({
+          success: false,
+          message: "This order has already been paid!",
+        });
+      }
+
       return res.status(200).json({
         success: true,
         message: "Payment already verified!",
@@ -526,73 +575,96 @@ async function verifyRazorpayPayment(req, res) {
       });
     }
 
-    // 6. Deduct stock after successful payment verification
-    const deductedProducts = [];
+    // 5. Start MongoDB transaction
+    session = await mongoose.startSession();
 
-    try {
-      for (const item of order.items) {
-        const product = await Product.findOneAndUpdate(
+    await session.withTransaction(async () => {
+      // Atomically claim this pending order
+      const claimedOrder = await Order.findOneAndUpdate(
+        {
+          _id: order._id,
+          paymentStatus: "pending",
+        },
+        {
+          $set: {
+            paymentStatus: "processing",
+            razorpayPaymentId: razorpay_payment_id,
+          },
+        },
+        {
+          new: true,
+          session,
+        }
+      );
+
+      if (!claimedOrder) {
+        throw new Error(
+          "Payment verification is already in progress!"
+        );
+      }
+
+      // 6. Deduct stock inside the transaction
+      for (const item of claimedOrder.items) {
+        const updatedProduct = await Product.findOneAndUpdate(
           {
             _id: item.product,
             stock: { $gte: item.quantity },
           },
           {
-            $inc: { stock: -item.quantity },
+            $inc: {
+              stock: -item.quantity,
+            },
           },
-          { new: true },
+          {
+            new: true,
+            session,
+          }
         );
 
-        if (!product) {
+        if (!updatedProduct) {
           throw new Error(
-            "Insufficient stock for one or more products. A refund is required.",
+            `Insufficient stock for ${item.name}. Refund may be required.`
           );
         }
-
-        deductedProducts.push({
-          productId: item.product,
-          quantity: item.quantity,
-        });
       }
 
-      // 7. Remove purchased products from the cart
-      if (order.checkoutType !== "buyNow") {
-        const user = await User.findById(order.user);
+      // 7. Remove purchased products from cart
+      if (claimedOrder.checkoutType !== "buyNow") {
+        const user = await User.findById(claimedOrder.user).session(
+          session
+        );
 
         if (!user) {
           throw new Error("User not found!");
         }
 
-        const orderedProductIds = order.items.map((item) =>
-          item.product.toString(),
+        const orderedProductIds = claimedOrder.items.map((item) =>
+          item.product.toString()
         );
 
         user.cart = user.cart.filter(
-          (item) => !orderedProductIds.includes(item.product.toString()),
+          (item) =>
+            !orderedProductIds.includes(item.product.toString())
         );
 
-        await user.save();
+        await user.save({ session });
       }
 
-      // 8. Update payment details
-      order.paymentStatus = "paid";
-      order.razorpayPaymentId = razorpay_payment_id;
-      await order.save();
+      // 8. Mark payment as successful
+      claimedOrder.paymentStatus = "paid";
+      claimedOrder.orderStatus = "placed";
 
-      return res.status(200).json({
-        success: true,
-        message: "Payment verified successfully!",
-        order,
-      });
-    } catch (error) {
-      // Restore stock if the verification process fails
-      for (const item of deductedProducts) {
-        await Product.findByIdAndUpdate(item.productId, {
-          $inc: { stock: item.quantity },
-        });
-      }
+      await claimedOrder.save({ session });
+    });
 
-      throw error;
-    }
+    // 9. Fetch updated order
+    const updatedOrder = await Order.findById(order._id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment verified successfully!",
+      order: updatedOrder,
+    });
   } catch (error) {
     console.error("Error verifying Razorpay payment:", error);
 
@@ -600,8 +672,13 @@ async function verifyRazorpayPayment(req, res) {
       success: false,
       message: error.message || "Payment verification failed!",
     });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 }
+
 
 export {
   placeOrder,

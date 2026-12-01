@@ -1,8 +1,24 @@
-import React, { useRef } from "react";
-import products from "../data/Products";
+
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import API from "../api/axios";
 
 function ProductRow({ list, heading }) {
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await API.get("/products");
+        setProducts(response.data.products);
+      } catch (error) {
+        console.error("Failed to fetch products:", error);
+      }
+    };
+
+    fetchProducts();
+  }, []);
+
   let displayProduct = [];
 
   if (!list || list === "All") {
@@ -12,10 +28,11 @@ function ProductRow({ list, heading }) {
       .filter((item) => item.category === list)
       .slice(0, 5);
   }
+
   if (displayProduct.length === 0) return null;
 
   return (
-    <div className="w-full flex flex-col h-auto bg-main-bg  text-main-text shadow-lg shadow-gray-300 dark:shadow-gray-800">
+    <div className="w-full flex flex-col h-auto bg-main-bg text-main-text shadow-lg shadow-gray-100 dark:shadow-gray-800">
       <p className="text-2xl font-medium my-2 py-2 md:text-left text-center px-8">
         {heading}
       </p>
@@ -23,24 +40,25 @@ function ProductRow({ list, heading }) {
       <div className="w-full flex items-center justify-around gap-2 flex-wrap">
         {displayProduct.map((product) => (
           <div
-            key={product.id}
-            className={`${list ? "w-[230px]" : ""} w-[180px] h-auto flex-shrink-0 flex flex-wrap `}
+            key={product._id}
+            className={`${list ? "w-[230px]" : ""} w-[180px] h-auto flex-shrink-0 flex flex-wrap`}
           >
-            <div className="bg-main-bg rounded-lg pb-2 shadow shadow-gray-200 dark:shadow-gray-600">
+            <div className="bg-main-bg rounded-lg pb-2 shadow shadow-gray-200 dark:shadow-gray-800">
               <div className="flex flex-col">
-                <Link to={`/product/${product.id}`}>
-                  <div className="text-left ">
+                <Link to={`/product/${product._id}`}>
+                  <div className="text-left">
                     <img
                       className={`${list ? "w-60" : ""} w-50 h-50 object-cover rounded-xl`}
                       src={product.image}
-                      alt="product image"
+                      alt={product.name}
                     />
                     <h2 className="text-lg font-medium px-2">
-                      {product.title}
+                      {product.name}
                     </h2>
                   </div>
+
                   <p className="flex px-2">
-                    See More <p> &#x2192;</p>
+                    See More →
                   </p>
                 </Link>
               </div>
@@ -51,4 +69,5 @@ function ProductRow({ list, heading }) {
     </div>
   );
 }
+
 export default ProductRow;

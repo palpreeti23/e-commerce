@@ -1,75 +1,136 @@
+
 import React from "react";
 import StarRating from "./StarRating";
-import { FiShoppingCart } from "react-icons/fi";
-import { AiOutlineHeart, AiFillHeart } from "react-icons/ai";
+import { FiShoppingCart, FiHeart } from "react-icons/fi";
+import { AiFillHeart } from "react-icons/ai";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { addToCart } from "../store/CartSlice";
 import { toggleWishList } from "../store/WishListSlice";
 import { showAlert } from "../store/Alert";
 
-function ProductCard({ product }) {
+function ProductCard({ product, className = "w-[260px]" }) {
   const dispatch = useDispatch();
-  const wishList = useSelector((state) => state.wishlist.item);
-  const wishlisted = wishList.some((item) => item.id === product.id);
+  const wishList = useSelector((state) => state.wishlist.item || []);
 
-  const finalPrice = Math.round(
-    product.price - (product.price * product.discount) / 100,
+  const productId = String(product?._id || product?.id);
+
+  const wishlisted = wishList.some(
+    (item) => String(item._id || item.id) === productId
   );
 
-  return (
-    <div className="w-[250px] h-auto flex-shrink-0">
-      <div className="bg-main-bg rounded-lg pb-2 shadow shadow-gray-300 dark:shadow-gray-600">
-        <div className="flex flex-col text-main-text">
-          <Link to={`/product/${product.id}`}>
-            <div className="py-1">
-              <img
-                className="w-full h-50 object-cover rounded-xl"
-                src={product.image}
-                alt="product image"
-              />
+  const discount = Number(product?.discount) || 0;
+  const price = Number(product?.price) || 0;
 
-              <h2 className="text-lg font-medium text-left px-4 p">
-                {product.title}
-              </h2>
-              <p className="text-lg text-left px-4">₹{finalPrice}</p>
-              <StarRating rating={product.rating} className="px-4" />
-            </div>
+  const finalPrice = Math.round(
+    price - (price * discount) / 100
+  );
+
+  const handleAddToCart = () => {
+    dispatch(addToCart(product));
+    dispatch(
+      showAlert({
+        message: "Added to the cart!",
+        type: "success",
+      })
+    );
+  };
+
+  const handleWishlist = () => {
+    dispatch(toggleWishList(product));
+    dispatch(
+      showAlert({
+        message: wishlisted
+          ? "Removed from wishlist!"
+          : "Added to wishlist!",
+        type: "success",
+      })
+    );
+  };
+
+  return (
+    <div className={`${className} flex-shrink-0 group`}>
+      <div className="h-full flex flex-col overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+
+        {/* Product Image */}
+        <div className="relative h-[230px] bg-gray-50 dark:bg-gray-800/70 p-5">
+
+          {discount > 0 && (
+            <span className="absolute top-3 left-3 z-10 rounded-md bg-orange-500 px-2.5 py-1 text-xs font-semibold text-white">
+              {discount}% OFF
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={handleWishlist}
+            aria-label={
+              wishlisted ? "Remove from wishlist" : "Add to wishlist"
+            }
+            className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-gray-900 shadow-sm hover:scale-110 transition-transform cursor-pointer"
+          >
+            {wishlisted ? (
+              <AiFillHeart size={20} className="text-orange-500" />
+            ) : (
+              <FiHeart size={19} className="text-gray-500 dark:text-gray-300" />
+            )}
+          </button>
+
+          <Link
+            to={`/product/${product._id}`}
+            className="flex h-full w-full items-center justify-center"
+          >
+            <img
+              src={product.image}
+              alt={product.name}
+              loading="lazy"
+              className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-500"
+            />
           </Link>
-          <div className="flex px-3 gap-1 mb-3 ">
-            <button
-              onClick={() => {
-                dispatch(addToCart(product));
-                dispatch(
-                  showAlert({ message: "Added to the cart!", type: "success" }),
-                );
-              }}
-              className="bg-orange-400 hover:bg-orange-500 shadow-sm shadow-orange-500 rounded flex gap-1 py-2 text-center px-2 mx-1 text-sm text-gray-200 cursor-pointer"
-            >
-              <span>
-                <FiShoppingCart size={20} />
-              </span>
-              <p className=""> Add To Cart</p>
-            </button>
-            <button
-              onClick={() => {
-                dispatch(toggleWishList(product));
-                dispatch(
-                  showAlert({
-                    message: wishlisted
-                      ? "Removed from wishlist!"
-                      : "Added to wishlist!",
-                    type: "success",
-                  }),
-                );
-              }}
-              className={`py-1 px-2 bg-gray-300 rounded hover:text-orange-400 cursor-pointer ${
-                wishlisted ? "text-orange-500" : "text-gray-500"
-              }`}
-            >
-              <AiFillHeart size={25} />
-            </button>
+        </div>
+
+        {/* Product Information - Left Aligned */}
+        <div className="flex flex-1 flex-col items-start p-4">
+
+          <Link
+            to={`/product/${product._id}`}
+            className="w-full"
+          >
+            <h2 className="min-h-[40px] line-clamp-2 text-left text-[15px] font-semibold leading-5 text-gray-800 dark:text-gray-100 hover:text-orange-500 transition-colors">
+              {product.name}
+            </h2>
+          </Link>
+
+          <div className="mt-2 text-left">
+            <StarRating
+              rating={product.rating}
+              className="text-sm"
+            />
           </div>
+
+          {/* Price */}
+          <div className="mt-3 flex items-center justify-start gap-2 flex-wrap">
+            <span className="text-xl font-bold text-gray-900 dark:text-white">
+              ₹{finalPrice.toLocaleString("en-IN")}
+            </span>
+
+            {discount > 0 && (
+              <span className="text-sm text-gray-400 line-through">
+                ₹{price.toLocaleString("en-IN")}
+              </span>
+            )}
+          </div>
+
+          {/* Add to Cart */}
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-orange-500 px-3 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <FiShoppingCart size={17} />
+            Add to Cart
+          </button>
+
         </div>
       </div>
     </div>

@@ -23,7 +23,7 @@ router.post(
   addProduct,
 );
 
-router.get("/products", getAllProduct);
+router.get("/", getAllProduct);
 
 router.get("/product/:id", getSingleProduct);
 

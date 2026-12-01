@@ -1,102 +1,443 @@
-import React from "react";
-import products from "../data/Products";
-import StarRating from "./StarRating";
-import { FiShoppingCart } from "react-icons/fi";
-import { addToCart, setBuyNow } from "../store/CartSlice";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  FiShoppingCart,
+  FiHeart,
+  FiArrowLeft,
+  FiShield,
+  FiTruck,
+  FiRefreshCw,
+} from "react-icons/fi";
+
+import StarRating from "./StarRating";
 import ProductRow from "./ProductRow";
+import { setBuyNow, setCart } from "../store/CartSlice";
 import { showAlert } from "../store/Alert";
 import { toggleWishList } from "../store/WishListSlice";
+import API from "../api/axios";
 
 function ProductDetail() {
   const { id } = useParams();
-  const productInfo = products.find((item) => item.id === Number(id));
-  const arr = productInfo.highlight;
-  const list = productInfo.category;
+
+  const [productInfo, setProductInfo] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [addingToCart, setAddingToCart] = useState(false);
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const wishList = useSelector((state) => state.wishlist.item);
-  const wishlisted = wishList.some((item) => item.id === productInfo.id);
+
+  const wishList = useSelector(
+    (state) => state.wishlist.item || []
+  );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchProduct = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await API.get(
+          `/products/product/${id}`
+        );
+
+        if (isMounted) {
+          setProductInfo(response.data.product);
+        }
+      } catch (error) {
+        console.error(
+          "Failed to fetch product:",
+          error.response?.data || error
+        );
+
+        if (isMounted) {
+          setError(
+            error.response?.data?.message ||
+              "Unable to load this product. Please try again."
+          );
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchProduct();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-[70vh] bg-gray-50 dark:bg-gray-950 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-gray-500 mt-4">
+            Loading product details...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !productInfo) {
+    return (
+      <div className="min-h-[70vh] bg-gray-50 dark:bg-gray-950 flex items-center justify-center px-4">
+        <div className="max-w-md text-center bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-8">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            Product unavailable
+          </h2>
+
+          <p className="text-sm text-gray-500 mt-2">
+            {error || "This product could not be found."}
+          </p>
+
+          <button
+            onClick={() => navigate("/")}
+            className="mt-6 bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-semibold transition"
+          >
+            Back to shopping
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const getProductId = (product) =>
+    String(product?._id || product?.id || "");
+
+  const productKey = getProductId(productInfo);
+
+  const wishlisted = wishList.some(
+    (item) => getProductId(item) === productKey
+  );
+
+  const price = Number(productInfo.price) || 0;
+  const discount = Number(productInfo.discount) || 0;
+
+  const finalPrice = Math.round(
+    price - (price * discount) / 100
+  );
+
+  const stock = Number(productInfo.stock);
+  const inStock = stock > 0;
+
+  const highlights = productInfo.highlight || [];
+
+  const handleAddToCart = async () => {
+  if (addingToCart) return;
+
+  if (!inStock) {
+    dispatch(
+      showAlert({
+        message: "This product is currently out of stock.",
+        type: "error",
+      })
+    );
+    return;
+  }
+
+  if (!productKey) {
+    dispatch(
+      showAlert({
+        message: "Product ID is missing. Please refresh the page.",
+        type: "error",
+      })
+    );
+    return;
+  }
+
+  try {
+    setAddingToCart(true);
+
+    await API.post(`/users/cart/product/${productKey}`);
+
+    await refreshCart();
+
+    dispatch(
+      showAlert({
+        message: "Product added to your cart!",
+        type: "success",
+      })
+    );
+  } catch (error) {
+    console.error(
+      "Add to cart error:",
+      error.response?.status,
+      error.response?.data || error
+    );
+
+    // A failed request may still leave the frontend out of sync.
+    // Refreshing lets us display the backend's actual cart state.
+    try {
+      const latestCart = await refreshCart();
+      const alreadyInCart = latestCart.some(
+        (item) => getProductId(item) === productKey
+      );
+
+      if (error.response?.status === 409 && alreadyInCart) {
+        dispatch(
+          showAlert({
+            message:
+              error.response?.data?.message ||
+              "This product is already in your cart. Your cart has been refreshed.",
+            type: "error",
+          })
+        );
+        return;
+      }
+    } catch (refreshError) {
+      console.error(
+        "Could not refresh cart:",
+        refreshError.response?.data || refreshError
+      );
+    }
+
+    dispatch(
+      showAlert({
+        message:
+          error.response?.data?.message ||
+          "Unable to add this product to your cart.",
+        type: "error",
+      })
+    );
+  } finally {
+    setAddingToCart(false);
+  }
+};
 
   const handleBuyNow = () => {
+    if (!inStock) {
+      dispatch(
+        showAlert({
+          message: "This product is currently out of stock.",
+          type: "error",
+        })
+      );
+      return;
+    }
+
     dispatch(setBuyNow(productInfo));
     navigate("/order");
   };
 
-  const finalPrice = Math.round(
-    productInfo.price - (productInfo.price * productInfo.discount) / 100,
-  );
+  const handleWishlist = () => {
+    dispatch(toggleWishList(productInfo));
+
+    dispatch(
+      showAlert({
+        message: wishlisted
+          ? "Removed from wishlist!"
+          : "Added to wishlist!",
+        type: "success",
+      })
+    );
+  };
+
+  const refreshCart = async () => {
+  const response = await API.get("/users/cart");
+
+  const backendCart = (response.data.cart || [])
+    .filter((entry) => entry.product)
+    .map(({ product, quantity }) => ({
+      ...product,
+      quantity,
+    }));
+
+  dispatch(setCart(backendCart));
+  return backendCart;
+};
 
   return (
-    <div className="w-full h-auto bg-gray-200 dark:bg-gray-800 text-main-text ">
-      <div className="flex flex-col flex-wrap ">
-        <div className="flex flex-col justify-around md:flex-row bg-main-bg mt-1 mb-5">
-          <div className="w-full md:w-[30%] h-auto flex justify-center items-center  ">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        {/* Back navigation */}
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-orange-500 transition mb-7"
+        >
+          <FiArrowLeft />
+          Continue shopping
+        </Link>
+
+        {/* Product section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-4 sm:p-7 lg:p-10 shadow-sm">
+          {/* Product image */}
+          <div className="bg-gray-50 dark:bg-gray-800 rounded-2xl min-h-[300px] sm:min-h-[430px] flex items-center justify-center p-6 sm:p-10 relative">
+            {discount > 0 && (
+              <span className="absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+                {discount}% OFF
+              </span>
+            )}
+
             <img
-              className="w-full h-auto object-contain rounded"
               src={productInfo.image}
-              alt="image"
+              alt={productInfo.name}
+              className="max-h-[420px] w-full object-contain"
             />
           </div>
-          <div className="flex flex-col text-left py-2 w-full md:w-2/3 px-5">
-            <h2 className="font-bold text-2xl py-2">{productInfo.title}</h2>
-            <p className=" flex text-lg ">
-              <span className="line-through text-orange-400 pr-2">
-                ₹{productInfo.price}
-              </span>
-              <span className="text-green-500">₹{finalPrice}</span>
+
+          {/* Product information */}
+          <div className="flex flex-col justify-center py-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-orange-500 text-left">
+              {productInfo.category || "Featured Product"}
             </p>
-            <p className="text-red-400">{productInfo.discount}% Off</p>
-            <StarRating rating={productInfo.rating} className="text-left" />
-            <p className="w-2/3 py-1 ">{productInfo.description}</p>
-            <ul className="px-6 list-disc w-2/3">
-              {arr.map((items) => (
-                <li key={items} className="">
-                  {items}
-                </li>
-              ))}
-            </ul>
-            <button
-              onClick={() => {
-                dispatch(toggleWishList(productInfo));
-                dispatch(
-                  showAlert({
-                    message: wishlisted
-                      ? "Removed from wishlist!"
-                      : "Added to wishlist!",
-                    type: "success",
-                  }),
-                );
-              }}
-              className="w-2/3 md:w-1/4 rounded py-1 px-4 mx-1 my-2 text-center bg-main-bg border border-gray-300 text-main-text cursor-pointer"
-            >
-              Add To Wishlist
-            </button>
-            <button
-              onClick={() => {
-                dispatch(addToCart(productInfo));
-                dispatch(
-                  showAlert({ message: "Added to the cart!", type: "success" }),
-                );
-              }}
-              className="w-2/3 md:w-1/4 bg-orange-400 hover:bg-orange-500 shadow-sm shadow-orange-500 rounded flex justify-center gap-1 py-1 px-4 mx-1 my-2 flex-wrap cursor-pointer"
-            >
-              <span>
-                <FiShoppingCart size={20} />
+
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight mt-3 text-left">
+              {productInfo.name}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-3 mt-3 ">
+              <StarRating rating={productInfo.rating} />
+
+              {/* {productInfo.rating != null && (
+                <span className="text-sm text-gray-500">
+                  {productInfo.rating} 
+                </span>
+              )} */}
+            </div>
+
+            {/* Price */}
+            <div className="flex flex-wrap items-center gap-3 mt-4">
+              <span className="text-3xl font-bold text-gray-900 dark:text-white">
+                ₹{finalPrice.toLocaleString("en-IN")}
               </span>
-              <p>Add To Cart</p>
-            </button>
+
+              {discount > 0 && (
+                <>
+                  <span className="text-lg text-gray-400 line-through">
+                    ₹{price.toLocaleString("en-IN")}
+                  </span>
+
+                  <span className="text-sm font-semibold text-green-600 bg-green-50 dark:bg-green-500/10 px-2.5 py-1 rounded-lg">
+                    Save {discount}%
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* Stock */}
+            <div className="mt-3 w-full text-left">
+              {inStock ? (
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-green-600 dark:text-green-400 justify-start">
+                  <span className="w-2 h-2 rounded-full bg-green-500" />
+                  In stock
+                  {stock > 0 && stock <= 10 && (
+                    <span className="text-orange-500 font-medium">
+                      · Only {stock} left
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-red-500">
+                  <span className="w-2 h-2 rounded-full bg-red-500" />
+                  Currently out of stock
+                </span>
+              )}
+            </div>
+
+            {/* Description */}
+            <div className="border-t border-gray-100 dark:border-gray-800 mt-6 pt-6">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-gray-800 dark:text-gray-200 text-left">
+                Product Description
+              </h2>
+
+              <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 leading-7 mt-3 text-left">
+                {productInfo.description}
+              </p>
+            </div>
+
+            {/* Highlights */}
+            {highlights.length > 0 && (
+              <div className="mt-5">
+                <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 text-left">
+                  Product Highlights
+                </h2>
+
+                <ul className="mt-3 space-y-2">
+                  {highlights.map((highlight, index) => (
+                    <li
+                      key={`${highlight}-${index}`}
+                      className="flex items-start gap-2 text-sm text-gray-500 dark:text-gray-400"
+                    >
+                      <span className="text-orange-500 mt-0.5">
+                        ✓
+                      </span>
+                      {highlight}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Action buttons */}
+            <div className="flex flex-col sm:flex-row gap-3 mt-8">
+              <button
+                onClick={handleAddToCart}
+                disabled={!inStock || addingToCart}
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white py-3.5 px-5 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <FiShoppingCart size={19} />
+                {addingToCart ? "Adding..." : "Add to Cart"}
+              </button>
+
+              <button
+                onClick={handleBuyNow}
+                disabled={!inStock}
+                className="flex-1 bg-gray-900 dark:bg-white text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-200 py-3.5 px-5 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Buy Now
+              </button>
+            </div>
 
             <button
-              onClick={handleBuyNow}
-              className="w-2/3 md:w-1/4 bg-yellow-500 hover:bg-yellow-600 shadow-sm shadow-yellow-500 rounded py-1 px-4 mx-1 my-2 text-center cursor-pointer "
+              onClick={handleWishlist}
+              className={`w-full mt-3 flex items-center justify-center gap-2 py-3 rounded-xl border font-semibold transition ${
+                wishlisted
+                  ? "border-red-200 bg-red-50 text-red-500 dark:border-red-500/20 dark:bg-red-500/10"
+                  : "border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-orange-400 hover:text-orange-500"
+              }`}
             >
-              Buy Now
+              <FiHeart
+                size={18}
+                className={wishlisted ? "fill-current" : ""}
+              />
+              {wishlisted
+                ? "Remove from Wishlist"
+                : "Add to Wishlist"}
             </button>
+
+            {/* Service information */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8 pt-6 border-t border-gray-100 dark:border-gray-800">
+              <div className="flex items-center gap-2 text-xs text-gray-500">
+                <FiTruck className="text-orange-500 shrink-0" size={18} />
+                <span>Delivery available</span>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-gray-500">
+                <FiShield className="text-orange-500 shrink-0" size={18} />
+                <span>Secure payment</span>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-gray-500">
+                <FiRefreshCw className="text-orange-500 shrink-0" size={18} />
+                <span>Easy order support</span>
+              </div>
+            </div>
           </div>
         </div>
-        <ProductRow list={list} heading="Similar Products" />
+
+        {/* Similar products */}
+        <div className="mt-12 sm:mt-16">
+          <ProductRow
+            list={productInfo.category}
+            heading="You May Also Like"
+          />
+        </div>
       </div>
     </div>
   );

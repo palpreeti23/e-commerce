@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import API from "../api/axios";
 import { useDispatch } from "react-redux";
@@ -10,6 +11,7 @@ function AddressForm({ onClose }) {
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [loading, setLoading] = useState(false);
+
   const dispatch = useDispatch();
 
   const submitHandle = async (e) => {
@@ -26,8 +28,11 @@ function AddressForm({ onClose }) {
         state,
       };
 
-      const response = await API.post("/users/profile/address", address);
-      console.log("Address added:", response.data);
+      const response = await API.post(
+        "/users/profile/address",
+        address
+      );
+
       dispatch(setAddresses(response.data.addresses));
 
       alert("Address added successfully!");
@@ -42,23 +47,40 @@ function AddressForm({ onClose }) {
     } catch (error) {
       console.error(
         "Address adding failed:",
-        error.response?.data?.message || error.message,
+        error.response?.data?.message || error.message
       );
 
-      alert(error.response?.data?.message || "Failed to add address!");
+      alert(
+        error.response?.data?.message || "Failed to add address!"
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="flex flex-col w-full h-auto py-4 bg-main-bg text-main-text rounded-xl shadow shadow-gray-600">
-      <h2 className="text-center text-xl font-semibold">Add New Address</h2>
+  const inputClass =
+    "w-3/4 rounded-lg border border-gray-300 bg-gray-100 px-4 py-3 text-sm text-gray-800 outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:hover:border-gray-500 dark:focus:border-orange-400 dark:focus:ring-orange-500/10";
 
-      <form onSubmit={submitHandle} className="flex flex-col items-center py-2">
+  return (
+    <div className="flex h-auto w-full flex-col rounded-xl border border-gray-200 bg-main-bg py-5 text-main-text shadow-lg shadow-gray-900/10 dark:border-gray-700">
+
+      {/* Heading */}
+      <h2 className="mb-3 text-center text-xl font-semibold text-main-text">
+        Add New Address
+      </h2>
+
+      <p className="mb-4 text-center text-sm text-gray-500 dark:text-gray-400">
+        Enter your delivery address details
+      </p>
+
+      {/* Form */}
+      <form
+        onSubmit={submitHandle}
+        className="flex flex-col items-center gap-3 py-2"
+      >
         <input
           type="text"
-          className="w-3/4 py-2 px-3 rounded bg-gray-200 dark:bg-gray-600 my-3 border-gray-400 border"
+          className={inputClass}
           placeholder="Add your Name..."
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -67,7 +89,7 @@ function AddressForm({ onClose }) {
 
         <input
           type="text"
-          className="w-3/4 py-2 px-3 rounded bg-gray-200 dark:bg-gray-600 mb-3 border-gray-400 border"
+          className={inputClass}
           placeholder="Add your Area..."
           value={area}
           onChange={(e) => setArea(e.target.value)}
@@ -76,7 +98,7 @@ function AddressForm({ onClose }) {
 
         <input
           type="text"
-          className="w-3/4 py-2 px-3 rounded bg-gray-200 dark:bg-gray-600 mb-3 border-gray-400 border"
+          className={inputClass}
           placeholder="Add your City..."
           value={city}
           onChange={(e) => setCity(e.target.value)}
@@ -85,7 +107,7 @@ function AddressForm({ onClose }) {
 
         <input
           type="text"
-          className="w-3/4 py-2 px-3 rounded bg-gray-200 dark:bg-gray-600 mb-3 border-gray-400 border"
+          className={inputClass}
           placeholder="Add your State..."
           value={state}
           onChange={(e) => setState(e.target.value)}
@@ -94,19 +116,23 @@ function AddressForm({ onClose }) {
 
         <input
           type="text"
+          inputMode="numeric"
           maxLength={6}
           pattern="[0-9]{6}"
-          className="w-3/4 py-2 px-3 rounded bg-gray-200 dark:bg-gray-600 mb-3 border-gray-400 border"
+          className={inputClass}
           placeholder="Add your PIN code..."
           value={pin}
-          onChange={(e) => setPin(e.target.value)}
+          onChange={(e) =>
+            setPin(e.target.value.replace(/\D/g, "").slice(0, 6))
+          }
           required
         />
 
+        {/* Submit Button */}
         <button
           type="submit"
           disabled={loading}
-          className="py-2 px-3 bg-blue-600 text-white rounded block hover:bg-blue-700 active:bg-blue-500 disabled:opacity-50"
+          className="mt-3 rounded-lg bg-orange-500 px-8 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-orange-600 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? "Saving..." : "Submit"}
         </button>

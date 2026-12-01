@@ -213,8 +213,7 @@ const products = [
     id: 12,
     title: "Maxi Dress",
     price: 3999,
-    image:
-      "https://www.stylemati.in/cdn/shop/files/mati-dresses-mati-kaavya-blue-dress-blue-long-cotton-dress-32701619011673.jpg?v=1717159762&width=1200",
+    image: "https://www.stylemati.in/cdn/shop/files/mati-kaavya-blue-long-cotton-dress-customer-styled.jpg?v=1785295803&width=1800",
     rating: 4.0,
     category: "Fashion",
     description:

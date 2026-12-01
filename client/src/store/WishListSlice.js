@@ -1,4 +1,7 @@
+
 import { createSlice } from "@reduxjs/toolkit";
+
+const getProductId = (product) => product._id || product.id;
 
 const WishListSlice = createSlice({
   name: "wishlist",
@@ -7,15 +10,20 @@ const WishListSlice = createSlice({
   },
   reducers: {
     toggleWishList: (state, action) => {
-      const exist = state.item.find((items) => items.id === action.payload.id);
+      const product = action.payload;
+
+      const exist = state.item.find(
+        (items) => getProductId(items) === getProductId(product)
+      );
 
       if (exist) {
         state.item = state.item.filter(
-          (items) => items.id !== action.payload.id
+          (items) => getProductId(items) !== getProductId(product)
         );
       } else {
-        state.item.push(action.payload);
+        state.item.push(product);
       }
+
       localStorage.setItem("wishlist", JSON.stringify(state.item));
     },
   },

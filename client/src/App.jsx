@@ -14,6 +14,7 @@ import ItemsPage from "./pages/ItemsPage";
 import AlertCard from "./AlertCard";
 import Order from "./pages/Order";
 import Summary from "./pages/Summary";
+import OrderDetails from "./pages/OrderDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useSelector } from "react-redux";
 import { setAddresses } from "./store/UserSlice";
@@ -63,6 +64,7 @@ function App() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/order" element={<Order />} />
                 <Route path="/summary" element={<Summary />} />
+                <Route path="/order/:orderId" element={<OrderDetails />} />
               </Route>
             </Route>
           </Routes>

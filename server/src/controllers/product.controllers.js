@@ -91,6 +91,7 @@ async function getSingleProduct(req, res) {
       success: true,
       message: "Fetched the product successfully!",
       product,
+      
     });
   } catch (error) {
     console.log("Error getting the product", error);

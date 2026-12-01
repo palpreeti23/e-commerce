@@ -1,13 +1,19 @@
+
 import React from "react";
-import products from "../data/Products";
 import ProductCard from "./ProductCard";
 
-function ProductCardList({ products }) {
+function ProductCardList({ products = [] }) {
+  if (!products.length) return null;
+
   return (
-    <div className="flex flex-col">
-      <div className="w-full flex justify-center gap-6 flex-wrap px-3 py-4">
-        {products?.map((productInfo) => (
-          <ProductCard key={productInfo.id} product={productInfo} />
+    <div className="w-full px-4 py-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5 justify-items-center">
+        {products.map((product) => (
+          <ProductCard
+            key={product._id || product.id}
+            product={product}
+            className="w-full max-w-[280px]"
+          />
         ))}
       </div>
     </div>
@@ -15,3 +21,4 @@ function ProductCardList({ products }) {
 }
 
 export default ProductCardList;
+

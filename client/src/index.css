@@ -21,7 +21,7 @@ body {
 }
 
 @theme {
-  --color-main-bg: var(--color-gray-100);
+  --color-main-bg: var(--color-gray-50);
   --color-main-text: var(--color-gray-700);
 
   --color-home-grad-from: var(--color-blue-100);
