@@ -1,16 +1,52 @@
+
 import Product from "../models/product.models.js";
 import uploadToCloudinary from "../utils/uploadToCloudinary.js";
 
+// Parse and validate product highlights
+const parseHighlights = (value) => {
+  if (value === undefined || value === null || value === "") {
+    return [];
+  }
+
+  let parsedHighlights;
+
+  try {
+    parsedHighlights =
+      typeof value === "string" ? JSON.parse(value) : value;
+  } catch {
+    throw new Error("Invalid highlights format!");
+  }
+
+  if (!Array.isArray(parsedHighlights)) {
+    throw new Error("Highlights must be an array!");
+  }
+
+  return parsedHighlights
+    .filter((item) => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
+// Add product
 async function addProduct(req, res) {
   try {
-    const { name, description, price, stock, category } = req.body;
+    const {
+      name,
+      description,
+      price,
+      stock,
+      category,
+      highlights,
+    } = req.body;
 
     if (
-      !name.trim() ||
-      !description.trim() ||
-      !price ||
+      !name?.trim() ||
+      !description?.trim() ||
+      price === undefined ||
+      price === "" ||
       stock === undefined ||
-      !category.trim() ||
+      stock === "" ||
+      !category?.trim() ||
       !req.file
     ) {
       return res.status(400).json({
@@ -34,15 +70,18 @@ async function addProduct(req, res) {
       });
     }
 
+    const productHighlights = parseHighlights(highlights);
+
     const uploadedImage = await uploadToCloudinary(req.file.buffer);
 
     const product = await Product.create({
-      name,
-      description,
+      name: name.trim(),
+      description: description.trim(),
       price: productPrice,
       stock: productStock,
-      category,
+      category: category.trim(),
       image: uploadedImage.secure_url,
+      highlights: productHighlights,
     });
 
     return res.status(201).json({
@@ -52,16 +91,19 @@ async function addProduct(req, res) {
     });
   } catch (error) {
     console.error("Error adding product", error);
+
     return res.status(500).json({
       success: false,
-      message: "Error adding product!",
+      message: error.message || "Error adding product!",
     });
   }
 }
 
+// Get all products
 async function getAllProduct(req, res) {
   try {
     const products = await Product.find().sort({ createdAt: -1 });
+
     return res.status(200).json({
       success: true,
       message: "Fetched all products successfully!",
@@ -69,6 +111,7 @@ async function getAllProduct(req, res) {
     });
   } catch (error) {
     console.log("Error getting all product", error);
+
     return res.status(500).json({
       success: false,
       message: "Error fetching all products!",
@@ -76,6 +119,7 @@ async function getAllProduct(req, res) {
   }
 }
 
+// Get single product
 async function getSingleProduct(req, res) {
   try {
     const id = req.params.id;
@@ -87,14 +131,15 @@ async function getSingleProduct(req, res) {
         message: "Product not found!",
       });
     }
+
     return res.status(200).json({
       success: true,
       message: "Fetched the product successfully!",
       product,
-      
     });
   } catch (error) {
     console.log("Error getting the product", error);
+
     return res.status(500).json({
       success: false,
       message: "Error fetching the product!",
@@ -102,23 +147,65 @@ async function getSingleProduct(req, res) {
   }
 }
 
+// Update product
 async function updateProduct(req, res) {
   try {
     const id = req.params.id;
+    const updateForm = {};
 
-    const updateForm = Object.fromEntries(
-      Object.entries(req.body).map(([key, value]) => {
-        if (["price", "stock"].includes(key)) {
-          return [key, Number(value)];
+    const allowedFields = [
+      "name",
+      "description",
+      "price",
+      "stock",
+      "category",
+    ];
+
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        if (key === "price" || key === "stock") {
+          updateForm[key] = Number(req.body[key]);
+        } else {
+          if (typeof req.body[key] !== "string") {
+            return res.status(400).json({
+              success: false,
+              message: `Invalid ${key} format!`,
+            });
+          }
+
+          updateForm[key] = req.body[key].trim();
         }
+      }
+    }
 
-        if (typeof value === "string") {
-          return [key, value.trim()];
-        }
-        return [key, value];
-      }),
-    );
+    // Update highlights separately
+    if (req.body.highlights !== undefined) {
+      updateForm.highlights = parseHighlights(req.body.highlights);
+    }
 
+    // Validate price
+    if (
+      updateForm.price !== undefined &&
+      (!Number.isFinite(updateForm.price) || updateForm.price <= 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid product price!",
+      });
+    }
+
+    // Validate stock
+    if (
+      updateForm.stock !== undefined &&
+      (!Number.isInteger(updateForm.stock) || updateForm.stock < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide valid stock!",
+      });
+    }
+
+    // Upload new image if provided
     if (req.file) {
       const uploadedImage = await uploadToCloudinary(req.file.buffer);
       updateForm.image = uploadedImage.secure_url;
@@ -135,40 +222,46 @@ async function updateProduct(req, res) {
         message: "Product not found!",
       });
     }
+
     return res.status(200).json({
       success: true,
-      message: "updated the product successfully!",
+      message: "Updated the product successfully!",
       product,
     });
   } catch (error) {
     console.error("Error updating product", error);
-    return res.status(500).json({
+
+    return res.status(400).json({
       success: false,
-      message: "Error updating the product!",
+      message: error.message || "Error updating the product!",
     });
   }
 }
 
+// Delete product
 async function deleteProduct(req, res) {
   try {
     const id = req.params.id;
     const product = await Product.findByIdAndDelete(id);
+
     if (!product) {
       return res.status(404).json({
         success: false,
         message: "Product not found!",
       });
     }
+
     return res.status(200).json({
       success: true,
-      message: "deleted the product successfully!",
+      message: "Deleted the product successfully!",
       product,
     });
   } catch (error) {
     console.error("Error deleting product", error);
+
     return res.status(500).json({
       success: false,
-      message: "Error deleting the product!",
+      message: "Error deleting product!",
     });
   }
 }

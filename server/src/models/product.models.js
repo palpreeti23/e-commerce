@@ -31,7 +31,7 @@ discount: {
   max: 100,
   default: 0,
 },
-highlight: {
+highlights: {
   type: [String],
   default: [],
 },

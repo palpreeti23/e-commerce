@@ -29,6 +29,7 @@ async function registerUser(req, res) {
     const user = await User.create({
       username,
       email,
+      fullName: username,
       password: hashedPassword,
       role: "user",
     });

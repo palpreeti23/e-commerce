@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import API from "./api/axios";
 import { login, logout } from "./store/UserSlice";
-
 import "./App.css";
 import { Layout, Login, Signup, Profile } from "./components";
 import ProductDetail from "./pages/ProductDetail";
@@ -18,6 +17,16 @@ import OrderDetails from "./pages/OrderDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { useSelector } from "react-redux";
 import { setAddresses } from "./store/UserSlice";
+import AdminRoute from "./components/AdminRoute";
+import AdminLayout from "./components/AdminLayout";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminProducts from "./pages/admin/AdminProducts";
+import AdminOrders from "./pages/admin/AdminOrders"
+import { setCart } from "./store/CartSlice";
+import { setWishlist } from "./store/WishListSlice";
+
+
 
 function App() {
   const mode = useSelector((state) => state.theme.mode);
@@ -42,6 +51,38 @@ function App() {
     checkAuth();
   }, [dispatch]);
 
+
+  const isAuthenticated = useSelector(
+  (state) => state.user.isAuthenticated
+);
+
+useEffect(() => {
+  const fetchUserData = async () => {
+    if (!isAuthenticated) return;
+
+    try {
+      const [cartResponse, wishlistResponse] = await Promise.all([
+        API.get("/users/cart"),
+        API.get("/users/wishlist"),
+      ]);
+
+      const backendCart = (cartResponse.data.cart || []).map(
+        ({ product, quantity }) => ({
+          ...product,
+          quantity,
+        })
+      );
+
+      dispatch(setCart(backendCart));
+      dispatch(setWishlist(wishlistResponse.data.wishlist || []));
+    } catch (error) {
+      console.error("Failed to fetch cart and wishlist:", error);
+    }
+  };
+
+  fetchUserData();
+}, [isAuthenticated, dispatch]);
+
   if (checkingAuth) {
     return <div>Checking authentication...</div>;
   }
@@ -65,6 +106,14 @@ function App() {
                 <Route path="/order" element={<Order />} />
                 <Route path="/summary" element={<Summary />} />
                 <Route path="/order/:orderId" element={<OrderDetails />} />
+              </Route>
+            </Route>
+            <Route element={<AdminRoute />}>
+              <Route element={<AdminLayout />}>
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/users" element={<AdminUsers />} />
+                <Route path="/admin/products" element={<AdminProducts />} />
+                   <Route path="/admin/orders" element={<AdminOrders />} />
               </Route>
             </Route>
           </Routes>

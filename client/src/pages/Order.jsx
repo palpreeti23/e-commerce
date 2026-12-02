@@ -513,7 +513,7 @@ function Order() {
                     </div>
 
                     <div>
-                      <h2 className="font-semibold text-main-text">
+                      <h2 className="font-semibold text-main-text text-left">
                         Login Details
                       </h2>
 
@@ -548,7 +548,7 @@ function Order() {
                     </div>
 
                     <div>
-                      <h2 className="font-semibold text-main-text">
+                      <h2 className="font-semibold text-main-text text-left">
                         Delivery Address
                       </h2>
 
@@ -685,7 +685,7 @@ function Order() {
                             Delivery By - {date}
                           </p>
 
-                          <div className="flex items-center justify-between sm:justify-start gap-4 mt-4">
+                          <div className="flex items-center justify-between sm:justify-center gap-4 mt-4">
                             {checkoutType === "buyNow" ? (
                               <div className="flex items-center border border-gray-200 dark:border-gray-600 rounded-lg overflow-hidden">
                                 <button
@@ -754,7 +754,7 @@ function Order() {
                   </div>
 
                   <div>
-                    <h2 className="font-semibold text-main-text">
+                    <h2 className="font-semibold text-main-text text-left">
                       Payment Method
                     </h2>
 

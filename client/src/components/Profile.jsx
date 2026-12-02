@@ -13,8 +13,7 @@ import {
   FaEnvelope,
   FaEdit,
   FaArrowRight,
-} from "react-icons/fa";
-
+} from "react-icons/fa";import { clearWishlist } from "../store/WishListSlice";
 import { logout, login, setAddresses } from "../store/UserSlice";
 import AddressForm from "./AddressForm";
 import API from "../api/axios";
@@ -159,6 +158,7 @@ function Profile() {
       await API.post("/auth/logout");
 
       dispatch(logout());
+      dispatch(clearWishlist());
       navigate("/login");
     } catch (error) {
       console.error(
@@ -256,7 +256,7 @@ function Profile() {
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
+                      <h3 className="text-sm font-semibold text-gray-800 dark:text-white text-left">
                         My Wishlist
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -278,7 +278,7 @@ function Profile() {
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
+                      <h3 className="text-sm font-semibold text-gray-800 dark:text-white text-left">
                         My Cart
                       </h3>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -400,7 +400,7 @@ function Profile() {
                   </div>
 
                   <div>
-                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-white text-left">
                       Personal Information
                     </h2>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">

@@ -72,12 +72,12 @@ function OrderDetails() {
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <Link
+            {/* <Link
               to="/summary"
               className="text-sm text-blue-500 hover:underline"
             >
               ← Back to Purchase History
-            </Link>
+            </Link> */}
 
             <h1 className="text-2xl sm:text-3xl font-bold text-main-text mt-3">
               Order Details

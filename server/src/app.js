@@ -7,7 +7,6 @@ import profileRouter from "./routes/profile.routes.js";
 import wishlistRouter from "./routes/wishlist.routes.js";
 import cartRouter from "./routes/cart.routes.js";
 import orderRouter from "./routes/order.routes.js";
-import userRouter from "./routes/user.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 
 const app = express();
@@ -22,7 +21,7 @@ app.use("/api/users", profileRouter);
 app.use("/api/users", wishlistRouter);
 app.use("/api/users", cartRouter);
 app.use("/api", orderRouter);
-app.use("/api/users", userRouter);
+// app.use("/api/users", userRouter);
 app.use("/api/admin", adminRouter);
 
 export default app;

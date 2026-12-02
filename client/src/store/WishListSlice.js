@@ -1,33 +1,94 @@
 
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import API from "../api/axios";
 
-const getProductId = (product) => product._id || product.id;
+const getProductId = (product) =>
+  String(product?._id || product?.id || "");
+
+export const fetchWishlist = createAsyncThunk(
+  "wishlist/fetchWishlist",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await API.get("/users/wishlist");
+      return response.data.wishlist || [];
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || "Failed to fetch wishlist"
+      );
+    }
+  }
+);
 
 const WishListSlice = createSlice({
   name: "wishlist",
-  initialState: {
-    item: JSON.parse(localStorage.getItem("wishlist")) || [],
-  },
-  reducers: {
-    toggleWishList: (state, action) => {
-      const product = action.payload;
 
-      const exist = state.item.find(
-        (items) => getProductId(items) === getProductId(product)
+  initialState: {
+    item: [],
+    status: "idle",
+    error: null,
+  },
+
+  reducers: {
+    setWishlist: (state, action) => {
+      state.item = action.payload || [];
+    },
+
+    addWishlistItem: (state, action) => {
+      const product = action.payload;
+      const productId = getProductId(product);
+
+      const exists = state.item.some(
+        (item) => getProductId(item) === productId
       );
 
-      if (exist) {
-        state.item = state.item.filter(
-          (items) => getProductId(items) !== getProductId(product)
-        );
-      } else {
+      if (!exists) {
         state.item.push(product);
       }
-
-      localStorage.setItem("wishlist", JSON.stringify(state.item));
     },
+
+    removeWishlistItem: (state, action) => {
+      const productId = String(action.payload);
+
+      state.item = state.item.filter(
+        (item) => getProductId(item) !== productId
+      );
+    },
+
+    clearWishlist: (state) => {
+      state.item = [];
+      state.status = "idle";
+      state.error = null;
+    },
+
+    resetWishlistStatus: (state) => {
+      state.status = "idle";
+      state.error = null;
+    },
+  },
+
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchWishlist.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(fetchWishlist.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.item = action.payload;
+      })
+      .addCase(fetchWishlist.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = action.payload || "Something went wrong";
+      });
   },
 });
 
-export const { toggleWishList } = WishListSlice.actions;
+export const {
+  setWishlist,
+  addWishlistItem,
+  removeWishlistItem,
+  clearWishlist,
+  resetWishlistStatus,
+} = WishListSlice.actions;
+
 export default WishListSlice.reducer;

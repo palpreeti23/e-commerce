@@ -32,7 +32,7 @@ function ProductRow({ list, heading }) {
   if (displayProduct.length === 0) return null;
 
   return (
-    <div className="w-full flex flex-col h-auto bg-main-bg text-main-text shadow-lg shadow-gray-100 dark:shadow-gray-800">
+    <div className="w-full flex flex-col h-auto bg-main-bg text-main-text shadow-md shadow-gray-100 dark:shadow-gray-800">
       <p className="text-2xl font-medium my-2 py-2 md:text-left text-center px-8">
         {heading}
       </p>

@@ -3,7 +3,7 @@ import {
   adminAuthMiddleware,
   userAuthMiddleware,
 } from "../middlewares/auth.middlewares.js";
-import { adminDashboardStats } from "../controllers/admin.controllers.js";
+import { adminDashboardStats, getAllUsers} from "../controllers/admin.controllers.js";
 
 const router = Router();
 
@@ -13,5 +13,7 @@ router.get(
   adminAuthMiddleware,
   adminDashboardStats,
 );
+
+router.get("/", userAuthMiddleware, adminAuthMiddleware, getAllUsers);
 
 export default router;

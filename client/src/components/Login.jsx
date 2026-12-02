@@ -32,12 +32,19 @@ function Login() {
         password,
       });
 
-      dispatch(login(response.data.user));
-      navigate("/");
+      const loggedInUser = response.data.user;
+
+      dispatch(login(loggedInUser));
+
+      if (loggedInUser.role === "admin") {
+        navigate("/admin", { replace: true });
+      } else {
+        navigate("/", { replace: true });
+      }
     } catch (error) {
       setError(
         error.response?.data?.message ||
-          "Login failed. Please try again!"
+        "Login failed. Please try again!"
       );
     } finally {
       setLoading(false);

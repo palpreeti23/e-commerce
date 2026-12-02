@@ -6,14 +6,27 @@ import { AiFillHeart } from "react-icons/ai";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { addToCart } from "../store/CartSlice";
-import { toggleWishList } from "../store/WishListSlice";
+import {
+  addWishlistItem,
+  removeWishlistItem,
+  resetWishlistStatus,
+  fetchWishlist,
+} from "../store/WishListSlice";
 import { showAlert } from "../store/Alert";
+import API from "../api/axios";
 
 function ProductCard({ product, className = "w-[260px]" }) {
   const dispatch = useDispatch();
-  const wishList = useSelector((state) => state.wishlist.item || []);
 
-  const productId = String(product?._id || product?.id);
+  const wishList = useSelector(
+    (state) => state.wishlist.item || []
+  );
+
+  const isAuthenticated = useSelector(
+    (state) => state.user.isAuthenticated
+  );
+
+  const productId = String(product?._id || product?.id || "");
 
   const wishlisted = wishList.some(
     (item) => String(item._id || item.id) === productId
@@ -28,6 +41,7 @@ function ProductCard({ product, className = "w-[260px]" }) {
 
   const handleAddToCart = () => {
     dispatch(addToCart(product));
+
     dispatch(
       showAlert({
         message: "Added to the cart!",
@@ -36,16 +50,64 @@ function ProductCard({ product, className = "w-[260px]" }) {
     );
   };
 
-  const handleWishlist = () => {
-    dispatch(toggleWishList(product));
-    dispatch(
-      showAlert({
-        message: wishlisted
-          ? "Removed from wishlist!"
-          : "Added to wishlist!",
-        type: "success",
-      })
-    );
+  const handleWishlist = async () => {
+    if (!isAuthenticated) {
+      dispatch(
+        showAlert({
+          message: "Please login to use your wishlist.",
+          type: "error",
+        })
+      );
+      return;
+    }
+
+    if (!productId) return;
+
+    try {
+      if (wishlisted) {
+        await API.delete(
+          `/users/wishlist/product/${productId}`
+        );
+
+        dispatch(removeWishlistItem(productId));
+
+        dispatch(
+          showAlert({
+            message: "Removed from wishlist!",
+            type: "success",
+          })
+        );
+      } else {
+        const response = await API.post(
+          `/users/wishlist/product/${productId}`
+        );
+
+        dispatch(addWishlistItem(response.data.product));
+
+        dispatch(
+          showAlert({
+            message: "Added to wishlist!",
+            type: "success",
+          })
+        );
+      }
+    } catch (error) {
+      console.error("Wishlist error:", error);
+
+      if (error.response?.status === 409) {
+        dispatch(resetWishlistStatus());
+        dispatch(fetchWishlist());
+      }
+
+      dispatch(
+        showAlert({
+          message:
+            error.response?.data?.message ||
+            "Could not update wishlist. Please try again.",
+          type: "error",
+        })
+      );
+    }
   };
 
   return (
@@ -70,9 +132,15 @@ function ProductCard({ product, className = "w-[260px]" }) {
             className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-gray-900 shadow-sm hover:scale-110 transition-transform cursor-pointer"
           >
             {wishlisted ? (
-              <AiFillHeart size={20} className="text-orange-500" />
+              <AiFillHeart
+                size={20}
+                className="text-orange-500"
+              />
             ) : (
-              <FiHeart size={19} className="text-gray-500 dark:text-gray-300" />
+              <FiHeart
+                size={19}
+                className="text-gray-500 dark:text-gray-300"
+              />
             )}
           </button>
 
@@ -89,7 +157,7 @@ function ProductCard({ product, className = "w-[260px]" }) {
           </Link>
         </div>
 
-        {/* Product Information - Left Aligned */}
+        {/* Product Information */}
         <div className="flex flex-1 flex-col items-start p-4">
 
           <Link

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -14,7 +15,11 @@ import StarRating from "./StarRating";
 import ProductRow from "./ProductRow";
 import { setBuyNow, setCart } from "../store/CartSlice";
 import { showAlert } from "../store/Alert";
-import { toggleWishList } from "../store/WishListSlice";
+import {
+  fetchWishlist,
+  addWishlistItem,
+  removeWishlistItem,
+} from "../store/WishListSlice";
 import API from "../api/axios";
 
 function ProductDetail() {
@@ -24,14 +29,20 @@ function ProductDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [addingToCart, setAddingToCart] = useState(false);
+  const [updatingWishlist, setUpdatingWishlist] = useState(false);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const wishList = useSelector(
-    (state) => state.wishlist.item || []
+  const wishList = useSelector((state) => state.wishlist.item || []);
+  const isAuthenticated = useSelector(
+    (state) => state.user.isAuthenticated
   );
 
+  const getProductId = (product) =>
+    String(product?._id || product?.id || "");
+
+  // Fetch product details
   useEffect(() => {
     let isMounted = true;
 
@@ -40,9 +51,7 @@ function ProductDetail() {
         setLoading(true);
         setError("");
 
-        const response = await API.get(
-          `/products/product/${id}`
-        );
+        const response = await API.get(`/products/product/${id}`);
 
         if (isMounted) {
           setProductInfo(response.data.product);
@@ -60,7 +69,9 @@ function ProductDetail() {
           );
         }
       } finally {
-        if (isMounted) setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
@@ -71,6 +82,30 @@ function ProductDetail() {
     };
   }, [id]);
 
+  // Fetch the user's backend wishlist
+  useEffect(() => {
+    if (isAuthenticated) {
+      dispatch(fetchWishlist());
+    }
+  }, [dispatch, isAuthenticated]);
+
+  // Refresh cart using backend data
+  const refreshCart = async () => {
+    const response = await API.get("/users/cart");
+
+    const backendCart = (response.data.cart || [])
+      .filter((entry) => entry.product)
+      .map(({ product, quantity }) => ({
+        ...product,
+        quantity,
+      }));
+
+    dispatch(setCart(backendCart));
+
+    return backendCart;
+  };
+
+  // Loading screen
   if (loading) {
     return (
       <div className="min-h-[70vh] bg-gray-50 dark:bg-gray-950 flex items-center justify-center">
@@ -84,6 +119,7 @@ function ProductDetail() {
     );
   }
 
+  // Error screen
   if (error || !productInfo) {
     return (
       <div className="min-h-[70vh] bg-gray-50 dark:bg-gray-950 flex items-center justify-center px-4">
@@ -107,9 +143,6 @@ function ProductDetail() {
     );
   }
 
-  const getProductId = (product) =>
-    String(product?._id || product?.id || "");
-
   const productKey = getProductId(productInfo);
 
   const wishlisted = wishList.some(
@@ -128,88 +161,89 @@ function ProductDetail() {
 
   const highlights = productInfo.highlight || [];
 
+  // Add product to cart
   const handleAddToCart = async () => {
-  if (addingToCart) return;
+    if (addingToCart) return;
 
-  if (!inStock) {
-    dispatch(
-      showAlert({
-        message: "This product is currently out of stock.",
-        type: "error",
-      })
-    );
-    return;
-  }
-
-  if (!productKey) {
-    dispatch(
-      showAlert({
-        message: "Product ID is missing. Please refresh the page.",
-        type: "error",
-      })
-    );
-    return;
-  }
-
-  try {
-    setAddingToCart(true);
-
-    await API.post(`/users/cart/product/${productKey}`);
-
-    await refreshCart();
-
-    dispatch(
-      showAlert({
-        message: "Product added to your cart!",
-        type: "success",
-      })
-    );
-  } catch (error) {
-    console.error(
-      "Add to cart error:",
-      error.response?.status,
-      error.response?.data || error
-    );
-
-    // A failed request may still leave the frontend out of sync.
-    // Refreshing lets us display the backend's actual cart state.
-    try {
-      const latestCart = await refreshCart();
-      const alreadyInCart = latestCart.some(
-        (item) => getProductId(item) === productKey
+    if (!inStock) {
+      dispatch(
+        showAlert({
+          message: "This product is currently out of stock.",
+          type: "error",
+        })
       );
-
-      if (error.response?.status === 409 && alreadyInCart) {
-        dispatch(
-          showAlert({
-            message:
-              error.response?.data?.message ||
-              "This product is already in your cart. Your cart has been refreshed.",
-            type: "error",
-          })
-        );
-        return;
-      }
-    } catch (refreshError) {
-      console.error(
-        "Could not refresh cart:",
-        refreshError.response?.data || refreshError
-      );
+      return;
     }
 
-    dispatch(
-      showAlert({
-        message:
-          error.response?.data?.message ||
-          "Unable to add this product to your cart.",
-        type: "error",
-      })
-    );
-  } finally {
-    setAddingToCart(false);
-  }
-};
+    if (!productKey) {
+      dispatch(
+        showAlert({
+          message: "Product ID is missing. Please refresh the page.",
+          type: "error",
+        })
+      );
+      return;
+    }
 
+    try {
+      setAddingToCart(true);
+
+      await API.post(`/users/cart/product/${productKey}`);
+
+      await refreshCart();
+
+      dispatch(
+        showAlert({
+          message: "Product added to your cart!",
+          type: "success",
+        })
+      );
+    } catch (error) {
+      console.error(
+        "Add to cart error:",
+        error.response?.status,
+        error.response?.data || error
+      );
+
+      try {
+        const latestCart = await refreshCart();
+
+        const alreadyInCart = latestCart.some(
+          (item) => getProductId(item) === productKey
+        );
+
+        if (error.response?.status === 409 && alreadyInCart) {
+          dispatch(
+            showAlert({
+              message:
+                error.response?.data?.message ||
+                "This product is already in your cart. Your cart has been refreshed.",
+              type: "error",
+            })
+          );
+          return;
+        }
+      } catch (refreshError) {
+        console.error(
+          "Could not refresh cart:",
+          refreshError.response?.data || refreshError
+        );
+      }
+
+      dispatch(
+        showAlert({
+          message:
+            error.response?.data?.message ||
+            "Unable to add this product to your cart.",
+          type: "error",
+        })
+      );
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  // Buy Now
   const handleBuyNow = () => {
     if (!inStock) {
       dispatch(
@@ -225,36 +259,103 @@ function ProductDetail() {
     navigate("/order");
   };
 
-  const handleWishlist = () => {
-    dispatch(toggleWishList(productInfo));
+  // Add or remove product from backend wishlist
+  const handleWishlist = async () => {
+    if (updatingWishlist) return;
 
-    dispatch(
-      showAlert({
-        message: wishlisted
-          ? "Removed from wishlist!"
-          : "Added to wishlist!",
-        type: "success",
-      })
-    );
+    if (!isAuthenticated) {
+      dispatch(
+        showAlert({
+          message: "Please login to manage your wishlist.",
+          type: "error",
+        })
+      );
+
+      navigate("/login");
+      return;
+    }
+
+    if (!productKey) {
+      dispatch(
+        showAlert({
+          message: "Product ID is missing. Please refresh the page.",
+          type: "error",
+        })
+      );
+      return;
+    }
+
+    try {
+      setUpdatingWishlist(true);
+
+      if (wishlisted) {
+        await API.delete(
+          `/users/wishlist/product/${productKey}`
+        );
+
+        dispatch(removeWishlistItem(productKey));
+
+        dispatch(
+          showAlert({
+            message: "Removed from wishlist!",
+            type: "success",
+          })
+        );
+      } else {
+        const response = await API.post(
+          `/users/wishlist/product/${productKey}`
+        );
+
+        dispatch(
+          addWishlistItem(response.data.product || productInfo)
+        );
+
+        dispatch(
+          showAlert({
+            message: "Added to wishlist!",
+            type: "success",
+          })
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Wishlist update error:",
+        error.response?.status,
+        error.response?.data || error
+      );
+
+      // If the product already exists on the backend,
+      // refresh Redux with the actual backend wishlist.
+      if (error.response?.status === 409) {
+        dispatch(fetchWishlist());
+
+        dispatch(
+          showAlert({
+            message: "This product is already in your wishlist.",
+            type: "success",
+          })
+        );
+
+        return;
+      }
+
+      dispatch(
+        showAlert({
+          message:
+            error.response?.data?.message ||
+            "Unable to update your wishlist. Please try again.",
+          type: "error",
+        })
+      );
+    } finally {
+      setUpdatingWishlist(false);
+    }
   };
-
-  const refreshCart = async () => {
-  const response = await API.get("/users/cart");
-
-  const backendCart = (response.data.cart || [])
-    .filter((entry) => entry.product)
-    .map(({ product, quantity }) => ({
-      ...product,
-      quantity,
-    }));
-
-  dispatch(setCart(backendCart));
-  return backendCart;
-};
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
         {/* Back navigation */}
         <Link
           to="/"
@@ -266,6 +367,7 @@ function ProductDetail() {
 
         {/* Product section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-4 sm:p-7 lg:p-10 shadow-sm">
+
           {/* Product image */}
           <div className="bg-gray-50 dark:bg-gray-800 rounded-2xl min-h-[300px] sm:min-h-[430px] flex items-center justify-center p-6 sm:p-10 relative">
             {discount > 0 && (
@@ -291,14 +393,8 @@ function ProductDetail() {
               {productInfo.name}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3 mt-3 ">
+            <div className="flex flex-wrap items-center gap-3 mt-3">
               <StarRating rating={productInfo.rating} />
-
-              {/* {productInfo.rating != null && (
-                <span className="text-sm text-gray-500">
-                  {productInfo.rating} 
-                </span>
-              )} */}
             </div>
 
             {/* Price */}
@@ -326,7 +422,8 @@ function ProductDetail() {
                 <span className="inline-flex items-center gap-2 text-sm font-semibold text-green-600 dark:text-green-400 justify-start">
                   <span className="w-2 h-2 rounded-full bg-green-500" />
                   In stock
-                  {stock > 0 && stock <= 10 && (
+
+                  {stock <= 10 && (
                     <span className="text-orange-500 font-medium">
                       · Only {stock} left
                     </span>
@@ -394,9 +491,11 @@ function ProductDetail() {
               </button>
             </div>
 
+            {/* Wishlist button */}
             <button
               onClick={handleWishlist}
-              className={`w-full mt-3 flex items-center justify-center gap-2 py-3 rounded-xl border font-semibold transition ${
+              disabled={updatingWishlist}
+              className={`w-full mt-3 flex items-center justify-center gap-2 py-3 rounded-xl border font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed ${
                 wishlisted
                   ? "border-red-200 bg-red-50 text-red-500 dark:border-red-500/20 dark:bg-red-500/10"
                   : "border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-orange-400 hover:text-orange-500"
@@ -406,9 +505,12 @@ function ProductDetail() {
                 size={18}
                 className={wishlisted ? "fill-current" : ""}
               />
-              {wishlisted
-                ? "Remove from Wishlist"
-                : "Add to Wishlist"}
+
+              {updatingWishlist
+                ? "Updating..."
+                : wishlisted
+                  ? "Remove from Wishlist"
+                  : "Add to Wishlist"}
             </button>
 
             {/* Service information */}
