@@ -26,7 +26,7 @@ function AlertCard() {
   if (!show) return null;
 
   return (
-    <div className="fixed top-6 left-1/2 z-[100] w-[calc(100%-2rem)] max-w-md -translate-x-1/2">
+    <div className="fixed top-6 left-1/2 z-[100] w-[calc(100%-2rem)] max-w-xs -translate-x-1/2">
       <div
         role={isSuccess ? "status" : "alert"}
         className={`flex items-center gap-3 rounded-xl border px-4 py-4 shadow-xl ${

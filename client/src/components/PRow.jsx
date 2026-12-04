@@ -34,15 +34,17 @@ function PRow({ list, heading }) {
     };
   }, []);
 
-  const displayProducts =
-    !list || list === "All"
-      ? products.slice(0, 8)
-      : products
-          .filter(
-            (item) =>
-              item.category?.toLowerCase() === list.toLowerCase()
-          )
-          .slice(0, 8);
+
+          const displayProducts =
+  !list || list === "All"
+    ? [...products].reverse().slice(0, 10)
+    : products
+        .filter(
+          (item) =>
+            item.category?.toLowerCase() === list.toLowerCase()
+        )
+        .reverse()
+        .slice(0, 10);
 
   if (loading) {
     return (
@@ -71,10 +73,6 @@ function PRow({ list, heading }) {
           <h2 className="text-xl sm:text-2xl font-bold text-main-text">
             {heading}
           </h2>
-
-          {/* <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Explore our collection
-          </p> */}
         </div>
 
         <span className="hidden sm:flex items-center gap-1 text-sm font-medium text-gray-500 dark:text-gray-400">

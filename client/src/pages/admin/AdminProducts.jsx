@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FiPlus,
@@ -17,6 +16,7 @@ const initialForm = {
   name: "",
   description: "",
   price: "",
+  discount: "",
   stock: "",
   category: "",
   highlights: "",
@@ -124,6 +124,7 @@ function AdminProducts() {
       name: product.name || "",
       description: product.description || "",
       price: product.price ?? "",
+      discount: product.discount ?? 0,
       stock: product.stock ?? "",
       category: product.category || "",
       highlights: Array.isArray(product.highlights)
@@ -200,6 +201,7 @@ function AdminProducts() {
 
     const price = Number(form.price);
     const stock = Number(form.stock);
+    const discount = form.discount === "" ? 0 : Number(form.discount);
 
     if (
       !form.name.trim() ||
@@ -224,21 +226,32 @@ function AdminProducts() {
       return;
     }
 
+    if (
+      !Number.isFinite(discount) ||
+      discount < 0 ||
+      discount > 100
+    ) {
+      setFormError("Discount must be between 0 and 100.");
+      return;
+    }
+
     if (!editingProduct && !image) {
       setFormError("Please upload a product image.");
       return;
     }
 
     // Convert textarea lines into an array
-  const validHighlights = form.highlights
-  .split(/\r?\n/)
-  .map((item) => item.trim())
-  .filter((item) => item.length > 0);
+    const validHighlights = form.highlights
+      .split(/\r?\n/)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+
     const formData = new FormData();
 
     formData.append("name", form.name.trim());
     formData.append("description", form.description.trim());
     formData.append("price", String(price));
+    formData.append("discount", String(discount));
     formData.append("stock", String(stock));
     formData.append("category", form.category.trim());
     formData.append("highlights", JSON.stringify(validHighlights));
@@ -275,7 +288,7 @@ function AdminProducts() {
     } catch (err) {
       setFormError(
         err.response?.data?.message ||
-          "Something went wrong while saving the product."
+        "Something went wrong while saving the product."
       );
     } finally {
       setSaving(false);
@@ -312,9 +325,7 @@ function AdminProducts() {
             Store management
           </p>
 
-          <h1 className="mt-1 text-2xl font-bold">
-            Products
-          </h1>
+          <h1 className="mt-1 text-2xl font-bold">Products</h1>
 
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
             Manage your store products, prices and inventory.
@@ -400,14 +411,15 @@ function AdminProducts() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-          <table className="w-full min-w-[850px] text-left text-sm">
+          <table className="w-full min-w-[950px] text-left text-sm">
             <thead className="border-b border-gray-100 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-800/60">
               <tr>
                 <th className="px-5 py-4">Product</th>
                 <th className="px-5 py-4">Category</th>
                 <th className="px-5 py-4">Price</th>
+                <th className="px-5 py-4">Discount</th>
                 <th className="px-5 py-4">Stock</th>
-                <th className="px-5 py-4">Highlights</th>
+              
                 <th className="px-5 py-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -447,14 +459,23 @@ function AdminProducts() {
                   </td>
 
                   <td className="px-5 py-4">
+                    {Number(product.discount) > 0 ? (
+                      <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-600 dark:bg-green-950/40 dark:text-green-400">
+                        {product.discount}% OFF
+                      </span>
+                    ) : (
+                      <span className="text-gray-400">—</span>
+                    )}
+                  </td>
+
+                  <td className="px-5 py-4">
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${
-                        product.stock === 0
+                      className={`rounded-full px-3 py-1 text-xs font-medium ${product.stock === 0
                           ? "bg-red-100 text-red-600"
                           : product.stock <= 5
                             ? "bg-yellow-100 text-yellow-700"
                             : "bg-green-100 text-green-700"
-                      }`}
+                        }`}
                     >
                       {product.stock === 0
                         ? "Out of stock"
@@ -462,15 +483,7 @@ function AdminProducts() {
                     </span>
                   </td>
 
-                  <td className="px-5 py-4">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600 dark:bg-orange-950/40 dark:text-orange-400">
-                      <FiStar size={13} />
-                      {Array.isArray(product.highlights)
-                        ? product.highlights.length
-                        : 0}{" "}
-                      points
-                    </span>
-                  </td>
+          
 
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-2">
@@ -586,9 +599,7 @@ function AdminProducts() {
               {/* Product name and category */}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div className="text-left">
-                  <label className={labelClass}>
-                    Product Name *
-                  </label>
+                  <label className={labelClass}>Product Name *</label>
 
                   <input
                     name="name"
@@ -600,9 +611,7 @@ function AdminProducts() {
                 </div>
 
                 <div className="text-left">
-                  <label className={labelClass}>
-                    Category *
-                  </label>
+                  <label className={labelClass}>Category *</label>
 
                   <input
                     name="category"
@@ -616,9 +625,7 @@ function AdminProducts() {
 
               {/* Description */}
               <div className="text-left">
-                <label className={labelClass}>
-                  Description *
-                </label>
+                <label className={labelClass}>Description *</label>
 
                 <textarea
                   name="description"
@@ -660,17 +667,19 @@ Perfect for casual and evening wear`}
                 />
 
                 <p className="mt-2 text-xs text-gray-400">
-                  {form.highlights.split(/\r?\n/).filter((item) => item.trim()).length}{" "}
+                  {
+                    form.highlights
+                      .split(/\r?\n/)
+                      .filter((item) => item.trim()).length
+                  }{" "}
                   highlights added
                 </p>
               </div>
 
-              {/* Price and stock */}
+              {/* Price, discount and stock */}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div className="text-left">
-                  <label className={labelClass}>
-                    Price (₹) *
-                  </label>
+                  <label className={labelClass}>Price (₹) *</label>
 
                   <input
                     type="number"
@@ -685,9 +694,27 @@ Perfect for casual and evening wear`}
                 </div>
 
                 <div className="text-left">
-                  <label className={labelClass}>
-                    Available Stock *
-                  </label>
+                  <label className={labelClass}>Discount (%)</label>
+
+                  <input
+                    type="number"
+                    name="discount"
+                    value={form.discount}
+                    onChange={handleChange}
+                    min="0"
+                    max="100"
+                    step="1"
+                    placeholder="e.g. 20"
+                    className={inputClass}
+                  />
+
+                  <p className="mt-1 text-xs text-gray-400">
+                    Optional. Enter 0 if no discount applies.
+                  </p>
+                </div>
+
+                <div className="text-left">
+                  <label className={labelClass}>Available Stock *</label>
 
                   <input
                     type="number"
@@ -741,4 +768,3 @@ Perfect for casual and evening wear`}
 }
 
 export default AdminProducts;
-

@@ -1,6 +1,6 @@
 
 import React from "react";
-import StarRating from "./StarRating";
+// import StarRating from "./StarRating";
 import { FiShoppingCart, FiHeart } from "react-icons/fi";
 import { AiFillHeart } from "react-icons/ai";
 import { useDispatch, useSelector } from "react-redux";
@@ -164,20 +164,13 @@ function ProductCard({ product, className = "w-[260px]" }) {
             to={`/product/${product._id}`}
             className="w-full"
           >
-            <h2 className="min-h-[40px] line-clamp-2 text-left text-[15px] font-semibold leading-5 text-gray-800 dark:text-gray-100 hover:text-orange-500 transition-colors">
+            <h2 className="min-h-[32px] line-clamp-2 text-left text-[15px] font-semibold leading-5 text-gray-800 dark:text-gray-100 hover:text-orange-500 transition-colors">
               {product.name}
             </h2>
           </Link>
 
-          <div className="mt-2 text-left">
-            <StarRating
-              rating={product.rating}
-              className="text-sm"
-            />
-          </div>
-
           {/* Price */}
-          <div className="mt-3 flex items-center justify-start gap-2 flex-wrap">
+          <div className=" flex items-center justify-start gap-2 flex-wrap">
             <span className="text-xl font-bold text-gray-900 dark:text-white">
               ₹{finalPrice.toLocaleString("en-IN")}
             </span>

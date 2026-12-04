@@ -22,7 +22,7 @@ function ProductRow({ list, heading }) {
   let displayProduct = [];
 
   if (!list || list === "All") {
-    displayProduct = products.slice(17, 23);
+    displayProduct = products.slice(10, 16);
   } else {
     displayProduct = products
       .filter((item) => item.category === list)
@@ -33,15 +33,15 @@ function ProductRow({ list, heading }) {
 
   return (
     <div className="w-full flex flex-col h-auto bg-main-bg text-main-text shadow-md shadow-gray-100 dark:shadow-gray-800">
-      <p className="text-2xl font-medium my-2 py-2 md:text-left text-center px-8">
+      <p className="text-2xl font-medium my-2 py-2 md:text-left text-center px-8 ">
         {heading}
       </p>
 
-      <div className="w-full flex items-center justify-around gap-2 flex-wrap">
+      <div className="w-full flex items-center justify-around gap-2 flex-wrap space-y-8">
         {displayProduct.map((product) => (
           <div
             key={product._id}
-            className={`${list ? "w-[230px]" : ""} w-[180px] h-auto flex-shrink-0 flex flex-wrap`}
+            className={`${list ? "w-[230px]" : ""} w-[200px] h-auto flex-shrink-0 flex flex-wrap`}
           >
             <div className="bg-main-bg rounded-lg pb-2 shadow shadow-gray-200 dark:shadow-gray-800">
               <div className="flex flex-col">

@@ -27,6 +27,21 @@ const parseHighlights = (value) => {
     .filter(Boolean);
 };
 
+// Parse and validate discount percentage
+const parseDiscount = (value) => {
+  if (value === undefined || value === null || value === "") {
+    return 0;
+  }
+
+  const discount = Number(value);
+
+  if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+    throw new Error("Discount must be between 0 and 100!");
+  }
+
+  return discount;
+};
+
 // Add product
 async function addProduct(req, res) {
   try {
@@ -36,6 +51,7 @@ async function addProduct(req, res) {
       price,
       stock,
       category,
+      discount,
       highlights,
     } = req.body;
 
@@ -57,6 +73,7 @@ async function addProduct(req, res) {
 
     const productPrice = Number(price);
     const productStock = Number(stock);
+    const productDiscount = parseDiscount(discount);
 
     if (
       !Number.isFinite(productPrice) ||
@@ -78,6 +95,7 @@ async function addProduct(req, res) {
       name: name.trim(),
       description: description.trim(),
       price: productPrice,
+      discount: productDiscount,
       stock: productStock,
       category: category.trim(),
       image: uploadedImage.secure_url,
@@ -92,7 +110,7 @@ async function addProduct(req, res) {
   } catch (error) {
     console.error("Error adding product", error);
 
-    return res.status(500).json({
+    return res.status(400).json({
       success: false,
       message: error.message || "Error adding product!",
     });
@@ -157,14 +175,18 @@ async function updateProduct(req, res) {
       "name",
       "description",
       "price",
+      "discount",
       "stock",
       "category",
     ];
 
     for (const key of allowedFields) {
       if (req.body[key] !== undefined) {
-        if (key === "price" || key === "stock") {
-          updateForm[key] = Number(req.body[key]);
+        if (key === "price" || key === "discount" || key === "stock") {
+          updateForm[key] =
+            req.body[key] === "" && key === "discount"
+              ? 0
+              : Number(req.body[key]);
         } else {
           if (typeof req.body[key] !== "string") {
             return res.status(400).json({
@@ -191,6 +213,19 @@ async function updateProduct(req, res) {
       return res.status(400).json({
         success: false,
         message: "Please provide a valid product price!",
+      });
+    }
+
+    // Validate discount
+    if (
+      updateForm.discount !== undefined &&
+      (!Number.isFinite(updateForm.discount) ||
+        updateForm.discount < 0 ||
+        updateForm.discount > 100)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Discount must be between 0 and 100!",
       });
     }
 

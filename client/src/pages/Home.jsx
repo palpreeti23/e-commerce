@@ -1,6 +1,5 @@
 
 import React, { useEffect, useState } from "react";
-
 import {
   MainBanner,
   ProductList,
@@ -32,10 +31,19 @@ function Home() {
     fetchProducts();
   }, []);
 
+  // Get one product from each category
+  const categoryProducts = [
+    ...new Map(
+      products.map((product) => [product.category, product])
+    ).values(),
+  ];
+
+  // Get four products for the featured collection
+  const featuredProducts = products.slice(19, 24 );
+
+
   return (
     <main className="flex-1 w-full overflow-x-hidden bg-[#f8f9fc] dark:bg-gray-950">
-
-      {/* Main Home Content */}
       <div className="w-full">
 
         {/* Hero Banner */}
@@ -43,8 +51,8 @@ function Home() {
           <MainBanner />
         </section>
 
-        {/* Categories Section */}
-        <section className="relative bg-white dark:bg-gray-900 py-10 md:py-14 mx-8 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
+        {/* Shop Our Top Categories */}
+        <section className="relative bg-white dark:bg-gray-900 py-10 md:py-14 mx-4 sm:mx-8 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm mt-6">
           <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10">
 
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-8">
@@ -53,7 +61,7 @@ function Home() {
                   Explore Preetify
                 </p>
 
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white ">
+                <h2 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-whit text-left">
                   Shop Our Top Categories
                 </h2>
 
@@ -78,7 +86,6 @@ function Home() {
               ) : error ? (
                 <div className="text-center py-14">
                   <p className="text-red-500 font-medium">{error}</p>
-
                   <button
                     onClick={() => window.location.reload()}
                     className="mt-4 px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition"
@@ -93,17 +100,54 @@ function Home() {
                   </p>
                 </div>
               ) : (
-                <ProductList products={products} />
+                <ProductList products={categoryProducts} />
               )}
             </div>
           </div>
         </section>
 
+        {/* Promotional Banner */}
+        {!loading && !error && products.length > 0 && (
+          <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 mt-8 md:mt-12">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#f8e9df] via-[#f5eee8] to-[#eee4dd] dark:from-gray-800 dark:via-gray-800 dark:to-gray-900 min-h-[220px] md:min-h-[280px] flex items-center">
+              
+              <div className="relative z-10 px-7 py-10 sm:px-12 md:px-16 max-w-2xl">
+                <p className="text-xs font-bold tracking-[0.2em] uppercase text-orange-600 dark:text-orange-400 mb-3">
+                  The Preetify Edit
+                </p>
+
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white leading-tight">
+                  A Little Something
+                  <br />
+                  For Your Wardrobe
+                </h2>
+
+                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mt-4 max-w-md">
+                  Discover styles you'll love and find your next favourite look.
+                </p>
+
+                <a
+                  href="#featured-collection"
+                  className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-lg bg-gray-900 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white text-sm font-semibold transition-all duration-300"
+                >
+                  Explore Collection
+                  <span>→</span>
+                </a>
+              </div>
+
+              <div className="absolute right-0 top-0 h-full w-1/3 opacity-20 dark:opacity-10">
+                <div className="absolute -right-16 -top-20 w-64 h-64 rounded-full border-[35px] border-orange-400" />
+                <div className="absolute right-12 bottom-[-100px] w-64 h-64 rounded-full border-[35px] border-orange-300" />
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Shopping Rows */}
         {!loading && !error && products.length > 0 && (
           <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-8 py-8 md:py-12 space-y-10 md:space-y-14">
 
-            {/* Continue Shopping */}
+            {/* Keep Shopping For */}
             <section className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden py-5 md:py-7">
               <div className="px-5 md:px-7 mb-5">
                 <div className="flex items-center gap-2 mb-2">
@@ -122,7 +166,34 @@ function Home() {
                 </p>
               </div>
 
-              <ProductRow heading="Keep shopping for" />
+              <ProductRow />
+            </section>
+
+            {/* Featured Collection Grid */}
+            <section
+              id="featured-collection"
+              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden py-6 md:py-8"
+            >
+              <div className="px-5 md:px-7 mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-1 h-6 bg-orange-500 rounded-full" />
+                  <span className="text-xs font-bold tracking-widest uppercase text-orange-500">
+                    Selected for you
+                  </span>
+                </div>
+
+                <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white text-left">
+                  Featured Collection
+                </h2>
+
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 text-left">
+                  Explore some of our latest additions.
+                </p>
+              </div>
+
+              <div className="px-3 sm:px-5">
+                <ProductList products={featuredProducts} />
+              </div>
             </section>
 
             {/* Fashion Collection */}
@@ -144,10 +215,7 @@ function Home() {
                 </p>
               </div>
 
-              <ProductRow
-                list="Fashion"
-                // heading="Best Sellers in Clothing & Accessories"
-              />
+              <ProductRow list="Fashion" />
             </section>
 
             {/* More Picks */}
@@ -160,30 +228,28 @@ function Home() {
                   </span>
                 </div>
 
-                <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white text-left">
+                <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
                   More Top Picks For You
                 </h2>
 
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 text-left">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                   Discover more products worth exploring.
                 </p>
               </div>
 
               <PRow />
             </section>
-
           </div>
         )}
 
-        {/* Shopping Benefits Strip */}
+        {/* Shopping Benefits */}
         <section className="bg-white dark:bg-gray-900 border-y border-gray-100 dark:border-gray-800 py-8 md:py-10">
           <div className="max-w-[1400px] mx-auto px-5 grid grid-cols-1 sm:grid-cols-3 gap-7">
 
             <div className="flex items-center justify-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center text-orange-500 text-xl">
-                <span>🚚</span>
+                🚚
               </div>
-
               <div>
                 <h3 className="font-semibold text-gray-900 dark:text-white text-sm">
                   Convenient Shopping
@@ -196,9 +262,8 @@ function Home() {
 
             <div className="flex items-center justify-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-green-50 dark:bg-green-900/20 flex items-center justify-center text-green-600 text-xl">
-                <span>🔒</span>
+                🔒
               </div>
-
               <div>
                 <h3 className="font-semibold text-gray-900 dark:text-white text-sm">
                   Secure Payments
@@ -211,9 +276,8 @@ function Home() {
 
             <div className="flex items-center justify-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 text-xl">
-                <span>✨</span>
+                ✨
               </div>
-
               <div>
                 <h3 className="font-semibold text-gray-900 dark:text-white text-sm">
                   Discover More
@@ -226,7 +290,6 @@ function Home() {
 
           </div>
         </section>
-
       </div>
 
       <Footer />

@@ -11,7 +11,7 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 
-import StarRating from "./StarRating";
+// import StarRating from "./StarRating";
 import ProductRow from "./ProductRow";
 import { setBuyNow, setCart } from "../store/CartSlice";
 import { showAlert } from "../store/Alert";
@@ -159,8 +159,10 @@ function ProductDetail() {
   const stock = Number(productInfo.stock);
   const inStock = stock > 0;
 
-  const highlights = productInfo.highlight || [];
-
+ const highlights =
+  productInfo.highlights?.length > 0
+    ? productInfo.highlights
+    : productInfo.highlight || [];
   // Add product to cart
   const handleAddToCart = async () => {
     if (addingToCart) return;
@@ -356,15 +358,6 @@ function ProductDetail() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
 
-        {/* Back navigation */}
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-orange-500 transition mb-7"
-        >
-          <FiArrowLeft />
-          Continue shopping
-        </Link>
-
         {/* Product section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl p-4 sm:p-7 lg:p-10 shadow-sm">
 
@@ -393,9 +386,9 @@ function ProductDetail() {
               {productInfo.name}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-3 mt-3">
+            {/* <div className="flex flex-wrap items-center gap-3 mt-3">
               <StarRating rating={productInfo.rating} />
-            </div>
+            </div> */}
 
             {/* Price */}
             <div className="flex flex-wrap items-center gap-3 mt-4">
