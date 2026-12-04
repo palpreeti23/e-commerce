@@ -4,12 +4,7 @@ import jwt from "jsonwebtoken";
 
 async function registerUser(req, res) {
   try {
-    //get username email password from req.body
-    //find if already exists
-    //hash password
-    //create user
-    //create jwt sign - token
-    //send response
+   
 
     const { username, email, password } = req.body;
 
@@ -38,11 +33,14 @@ async function registerUser(req, res) {
       expiresIn: "7d",
     });
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-    });
+    const isProduction = process.env.NODE_ENV === "production";
+
+res.cookie("token", token, {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "lax",
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+});
     return res.status(201).json({
       success: true,
       message: "User registration complete!",
@@ -63,11 +61,7 @@ async function registerUser(req, res) {
 
 async function loginUser(req, res) {
   try {
-    //get username email password from req.body
-    // get user using either email or username
-    //validate password
-    //verify jwt
-    //send response
+
 
     const { username, email, password } = req.body;
     const user = await User.findOne({ $or: [{ username }, { email }] });
@@ -83,11 +77,15 @@ async function loginUser(req, res) {
       expiresIn: "7d",
     });
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-    });
+
+    const isProduction = process.env.NODE_ENV === "production";
+
+res.cookie("token", token, {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "lax",
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+});
     return res.status(200).json({
       success: true,
       message: "User successfully logged in",
@@ -110,12 +108,14 @@ async function loginUser(req, res) {
 async function logoutUser(req, res) {
   try {
     //clear token from cookie
-    // res.clearCookie("token", { httpOnly: true });
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-    });
+  
+    const isProduction = process.env.NODE_ENV === "production";
+res.clearCookie("token", {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "lax",
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+});
     const user = req.user;
     return res
       .status(200)
