@@ -228,11 +228,11 @@ function Home() {
                   </span>
                 </div>
 
-                <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
+                <h2 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-whiteb text-left">
                   More Top Picks For You
                 </h2>
 
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 text-left">
                   Discover more products worth exploring.
                 </p>
               </div>
