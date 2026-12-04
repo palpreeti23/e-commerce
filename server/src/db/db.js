@@ -1,6 +1,11 @@
+
+
 import dns from "dns";
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
 import mongoose from "mongoose";
+
+if (process.env.NODE_ENV !== "production") {
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+}
 
 async function DBConnect() {
   try {
