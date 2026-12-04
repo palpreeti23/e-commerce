@@ -1,8 +1,6 @@
 
 import React, { useEffect, useState } from "react";
-import {
-  AiOutlineHeart,
-} from "react-icons/ai";
+import { AiOutlineHeart } from "react-icons/ai";
 import {
   FiShoppingCart,
   FiSun,
@@ -17,18 +15,28 @@ import {
 import { FaUserCircle } from "react-icons/fa";
 
 import { useDispatch, useSelector } from "react-redux";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+
 import { setCategory } from "../../store/CategorySlice";
 import { ToggleTheme } from "../../store/ThemeSlice";
 
 function Header({ setSearchQuery }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [open, setOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
   const [query, setQuery] = useState("");
+
+  // Dynamic categories
+  const [categories, setCategories] = useState(["All"]);
 
   const isAuthenticated = useSelector(
     (state) => state.user.isAuthenticated
@@ -51,15 +59,57 @@ function Header({ setSearchQuery }) {
 
   const wishlistCount = wishlistItems.length;
 
-  const categories = [
-    "All",
-    "Electronics",
-    "Fashion",
-    "Books",
-    "Home & Kitchen",
-    "Hand Bags",
-  ];
+  // Fetch dynamic categories from existing products API
+  useEffect(() => {
+    const controller = new AbortController();
 
+    const fetchCategories = async () => {
+      try {
+        const API_URL =
+          import.meta.env.VITE_API_URL ||
+          "http://localhost:3000/api";
+
+        const response = await fetch(
+          `${API_URL}/products/`,
+          { signal: controller.signal }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch products");
+        }
+
+        const data = await response.json();
+
+        if (data.success && Array.isArray(data.products)) {
+          const uniqueCategories = [
+            ...new Map(
+              data.products
+                .map((product) => product.category?.trim())
+                .filter(Boolean)
+                .map((category) => [
+                  category.toLowerCase(),
+                  category,
+                ])
+            ).values(),
+          ].sort((a, b) => a.localeCompare(b));
+
+          setCategories(["All", ...uniqueCategories]);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Error fetching categories:", error);
+        }
+      }
+    };
+
+    fetchCategories();
+
+    return () => {
+      controller.abort();
+    };
+  }, [location.pathname]);
+
+  // Theme
   useEffect(() => {
     document.documentElement.classList.toggle(
       "dark",
@@ -67,6 +117,7 @@ function Header({ setSearchQuery }) {
     );
   }, [theme]);
 
+  // Search
   const submitHandle = (e) => {
     e.preventDefault();
 
@@ -83,6 +134,7 @@ function Header({ setSearchQuery }) {
     setOpen(false);
   };
 
+  // Category selection
   const handleCategory = (category) => {
     dispatch(setCategory(category));
 
@@ -98,20 +150,23 @@ function Header({ setSearchQuery }) {
     navigate("/itemspage");
   };
 
+  // Theme toggle
   const handleTheme = () => {
     dispatch(ToggleTheme());
   };
 
   const iconLinkClass = ({ isActive }) =>
-    `relative flex items-center gap-2 text-sm font-medium whitespace-nowrap transition-colors duration-200 ${isActive
-      ? "text-orange-500"
-      : "text-gray-600 hover:text-orange-500 dark:text-gray-300 dark:hover:text-orange-400"
+    `relative flex items-center gap-2 text-sm font-medium whitespace-nowrap transition-colors duration-200 ${
+      isActive
+        ? "text-orange-500"
+        : "text-gray-600 hover:text-orange-500 dark:text-gray-300 dark:hover:text-orange-400"
     }`;
 
   const mobileLinkClass = ({ isActive }) =>
-    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${isActive
-      ? "bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400"
-      : "text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+    `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
+      isActive
+        ? "bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400"
+        : "text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
     }`;
 
   return (
@@ -120,50 +175,48 @@ function Header({ setSearchQuery }) {
         <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-4 px-4 sm:px-6 lg:px-8">
 
           {/* Logo */}
-          {/* Logo */}
-       <Link to={"/"}>
-          <div className="w-32 font-['Saira_Stencil'] font-semibold text-3xl ">
-            preet<span className="text-orange-500">ify</span>
-          </div>
-        </Link>
+          <Link to="/">
+            <div className="w-32 font-['Saira_Stencil'] font-semibold text-3xl">
+              preet<span className="text-orange-500">ify</span>
+            </div>
+          </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden min-w-0 flex-1 items-center gap-6 lg:flex">
 
-            {/* Categories Dropdown */}
-            {isAuthenticated && (
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setCatOpen(!catOpen)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-orange-500 dark:text-gray-200 dark:hover:bg-gray-800"
-                >
-                  Categories
-                  <FiChevronDown
-                    className={`transition-transform duration-200 ${catOpen ? "rotate-180" : ""
-                      }`}
-                  />
-                </button>
+            {/* Dynamic Categories Dropdown */}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setCatOpen(!catOpen)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 hover:text-orange-500 dark:text-gray-200 dark:hover:bg-gray-800"
+              >
+                Categories
 
-                {catOpen && (
-                  <div className="absolute left-0 top-12 z-50 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-900">
-                    {categories.map((category) => (
-                      <button
-                        key={category}
-                        type="button"
-                        onClick={() => handleCategory(category)}
-                        className="w-full rounded-lg px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-orange-50 hover:text-orange-600 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-orange-400"
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                <FiChevronDown
+                  className={`transition-transform duration-200 ${
+                    catOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-            {/* Search Bar */}
-            {/* Desktop Search Bar */}
+              {catOpen && (
+                <div className="absolute left-0 top-12 z-50 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                  {categories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => handleCategory(category)}
+                      className="w-full rounded-lg px-4 py-2.5 text-left text-sm text-gray-700 transition hover:bg-orange-50 hover:text-orange-600 dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-orange-400"
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Search */}
             <form
               onSubmit={submitHandle}
               className="flex min-w-[180px] max-w-2xl flex-1 items-center"
@@ -187,7 +240,7 @@ function Header({ setSearchQuery }) {
               </div>
             </form>
 
-            {/* Right Aligned Header Actions */}
+            {/* Authenticated Actions */}
             {isAuthenticated && (
               <div className="ml-auto flex shrink-0 items-center justify-end gap-5 xl:gap-6">
 
@@ -239,7 +292,7 @@ function Header({ setSearchQuery }) {
                   <span>Profile</span>
                 </NavLink>
 
-                {/* Orders / Summary */}
+                {/* Orders */}
                 <NavLink
                   to="/summary"
                   className={iconLinkClass}
@@ -265,7 +318,7 @@ function Header({ setSearchQuery }) {
               </div>
             )}
 
-            {/* Desktop Guest Actions */}
+            {/* Guest Actions */}
             {!isAuthenticated && (
               <div className="ml-auto flex shrink-0 items-center gap-3">
                 <button
@@ -355,100 +408,104 @@ function Header({ setSearchQuery }) {
               </button>
             </form>
 
-            {isAuthenticated ? (
-              <>
-                {/* Mobile Navigation Links */}
-                <div className="grid grid-cols-2 gap-2">
+            {/* Mobile Navigation - Logged-in Users */}
+            {isAuthenticated && (
+              <div className="grid grid-cols-2 gap-2">
 
-                  <NavLink
-                    to="/"
-                    onClick={() => setOpen(false)}
-                    className={mobileLinkClass}
-                  >
-                    <FiHome size={19} />
-                    Home
-                  </NavLink>
+                <NavLink
+                  to="/"
+                  onClick={() => setOpen(false)}
+                  className={mobileLinkClass}
+                >
+                  <FiHome size={19} />
+                  Home
+                </NavLink>
 
-                  <NavLink
-                    to="/wishlist"
-                    onClick={() => setOpen(false)}
-                    className={mobileLinkClass}
-                  >
-                    <AiOutlineHeart size={20} />
-                    Wishlist
-                    {wishlistCount > 0 && (
-                      <span className="ml-auto rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
-                        {wishlistCount}
-                      </span>
-                    )}
-                  </NavLink>
+                <NavLink
+                  to="/wishlist"
+                  onClick={() => setOpen(false)}
+                  className={mobileLinkClass}
+                >
+                  <AiOutlineHeart size={20} />
+                  Wishlist
 
-                  <NavLink
-                    to="/cart"
-                    onClick={() => setOpen(false)}
-                    className={mobileLinkClass}
-                  >
-                    <FiShoppingCart size={19} />
-                    Cart
-                    {cartCount > 0 && (
-                      <span className="ml-auto rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
-                        {cartCount}
-                      </span>
-                    )}
-                  </NavLink>
-
-                  <NavLink
-                    to="/profile"
-                    onClick={() => setOpen(false)}
-                    className={mobileLinkClass}
-                  >
-                    <FaUserCircle size={19} />
-                    Profile
-                  </NavLink>
-
-                  <NavLink
-                    to="/summary"
-                    onClick={() => setOpen(false)}
-                    className={mobileLinkClass}
-                  >
-                    <FiClipboard size={19} />
-                    My Orders
-                  </NavLink>
-                </div>
-
-                {/* Mobile Categories */}
-                <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-800">
-                  <button
-                    type="button"
-                    onClick={() => setMobileCatOpen(!mobileCatOpen)}
-                    className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-100 dark:text-white dark:hover:bg-gray-800"
-                  >
-                    Categories
-
-                    <FiChevronDown
-                      className={`transition-transform ${mobileCatOpen ? "rotate-180" : ""
-                        }`}
-                    />
-                  </button>
-
-                  {mobileCatOpen && (
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      {categories.map((category) => (
-                        <button
-                          key={category}
-                          type="button"
-                          onClick={() => handleCategory(category)}
-                          className="rounded-lg bg-gray-50 px-3 py-2.5 text-left text-sm text-gray-700 transition hover:bg-orange-50 hover:text-orange-600 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-orange-400"
-                        >
-                          {category}
-                        </button>
-                      ))}
-                    </div>
+                  {wishlistCount > 0 && (
+                    <span className="ml-auto rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
+                      {wishlistCount}
+                    </span>
                   )}
+                </NavLink>
+
+                <NavLink
+                  to="/cart"
+                  onClick={() => setOpen(false)}
+                  className={mobileLinkClass}
+                >
+                  <FiShoppingCart size={19} />
+                  Cart
+
+                  {cartCount > 0 && (
+                    <span className="ml-auto rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
+                      {cartCount}
+                    </span>
+                  )}
+                </NavLink>
+
+                <NavLink
+                  to="/profile"
+                  onClick={() => setOpen(false)}
+                  className={mobileLinkClass}
+                >
+                  <FaUserCircle size={19} />
+                  Profile
+                </NavLink>
+
+                <NavLink
+                  to="/summary"
+                  onClick={() => setOpen(false)}
+                  className={mobileLinkClass}
+                >
+                  <FiClipboard size={19} />
+                  My Orders
+                </NavLink>
+              </div>
+            )}
+
+            {/* Dynamic Mobile Categories - Everyone */}
+            <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-800">
+              <button
+                type="button"
+                onClick={() => setMobileCatOpen(!mobileCatOpen)}
+                className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-100 dark:text-white dark:hover:bg-gray-800"
+              >
+                Categories
+
+                <FiChevronDown
+                  className={`transition-transform ${
+                    mobileCatOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {mobileCatOpen && (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {categories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => handleCategory(category)}
+                      className="rounded-lg bg-gray-50 px-3 py-2.5 text-left text-sm text-gray-700 transition hover:bg-orange-50 hover:text-orange-600 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-orange-400"
+                    >
+                      {category}
+                    </button>
+                  ))}
                 </div>
-              </>
-            ) : (
-              <div className="flex flex-col gap-3">
+              )}
+            </div>
+
+            {/* Guest Login / Signup */}
+            {!isAuthenticated && (
+              <div className="mt-4 flex flex-col gap-3">
                 <Link
                   to="/login"
                   onClick={() => setOpen(false)}

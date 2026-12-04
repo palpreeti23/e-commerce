@@ -1,17 +1,15 @@
 
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   FiShoppingCart,
   FiHeart,
-  FiArrowLeft,
   FiShield,
   FiTruck,
   FiRefreshCw,
 } from "react-icons/fi";
 
-// import StarRating from "./StarRating";
 import ProductRow from "./ProductRow";
 import { setBuyNow, setCart } from "../store/CartSlice";
 import { showAlert } from "../store/Alert";
@@ -24,6 +22,8 @@ import API from "../api/axios";
 
 function ProductDetail() {
   const { id } = useParams();
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const [productInfo, setProductInfo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,16 +31,40 @@ function ProductDetail() {
   const [addingToCart, setAddingToCart] = useState(false);
   const [updatingWishlist, setUpdatingWishlist] = useState(false);
 
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
+  const wishList = useSelector(
+    (state) => state.wishlist.item || []
+  );
 
-  const wishList = useSelector((state) => state.wishlist.item || []);
   const isAuthenticated = useSelector(
     (state) => state.user.isAuthenticated
   );
 
   const getProductId = (product) =>
     String(product?._id || product?.id || "");
+
+  const productKey = getProductId(productInfo);
+
+  // Redirect unauthenticated users
+  const requireLogin = () => {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return false;
+    }
+
+    return true;
+  };
+
+  // Check authentication errors from backend
+  const isAuthError = (error) => {
+    const status = error.response?.status;
+    const message = error.response?.data?.message?.toLowerCase() || "";
+
+    return (
+      status === 401 ||
+      status === 403 && message.includes("authentication") ||
+      message.includes("authentication required")
+    );
+  };
 
   // Fetch product details
   useEffect(() => {
@@ -51,7 +75,9 @@ function ProductDetail() {
         setLoading(true);
         setError("");
 
-        const response = await API.get(`/products/product/${id}`);
+        const response = await API.get(
+          `/products/product/${id}`
+        );
 
         if (isMounted) {
           setProductInfo(response.data.product);
@@ -82,14 +108,14 @@ function ProductDetail() {
     };
   }, [id]);
 
-  // Fetch the user's backend wishlist
+  // Fetch wishlist when authenticated
   useEffect(() => {
     if (isAuthenticated) {
       dispatch(fetchWishlist());
     }
   }, [dispatch, isAuthenticated]);
 
-  // Refresh cart using backend data
+  // Refresh cart from backend
   const refreshCart = async () => {
     const response = await API.get("/users/cart");
 
@@ -143,8 +169,6 @@ function ProductDetail() {
     );
   }
 
-  const productKey = getProductId(productInfo);
-
   const wishlisted = wishList.some(
     (item) => getProductId(item) === productKey
   );
@@ -159,13 +183,15 @@ function ProductDetail() {
   const stock = Number(productInfo.stock);
   const inStock = stock > 0;
 
- const highlights =
-  productInfo.highlights?.length > 0
-    ? productInfo.highlights
-    : productInfo.highlight || [];
+  const highlights =
+    productInfo.highlights?.length > 0
+      ? productInfo.highlights
+      : productInfo.highlight || [];
+
   // Add product to cart
   const handleAddToCart = async () => {
     if (addingToCart) return;
+    if (!requireLogin()) return;
 
     if (!inStock) {
       dispatch(
@@ -207,29 +233,33 @@ function ProductDetail() {
         error.response?.data || error
       );
 
-      try {
-        const latestCart = await refreshCart();
+      if (isAuthError(error)) {
+        navigate("/login");
+        return;
+      }
 
-        const alreadyInCart = latestCart.some(
-          (item) => getProductId(item) === productKey
-        );
+      if (error.response?.status === 409) {
+        try {
+          const latestCart = await refreshCart();
 
-        if (error.response?.status === 409 && alreadyInCart) {
-          dispatch(
-            showAlert({
-              message:
-                error.response?.data?.message ||
-                "This product is already in your cart. Your cart has been refreshed.",
-              type: "error",
-            })
+          const alreadyInCart = latestCart.some(
+            (item) => getProductId(item) === productKey
           );
-          return;
+
+          if (alreadyInCart) {
+            dispatch(
+              showAlert({
+                message:
+                  error.response?.data?.message ||
+                  "This product is already in your cart.",
+                type: "error",
+              })
+            );
+            return;
+          }
+        } catch (refreshError) {
+          console.error("Could not refresh cart:", refreshError);
         }
-      } catch (refreshError) {
-        console.error(
-          "Could not refresh cart:",
-          refreshError.response?.data || refreshError
-        );
       }
 
       dispatch(
@@ -247,6 +277,8 @@ function ProductDetail() {
 
   // Buy Now
   const handleBuyNow = () => {
+    if (!requireLogin()) return;
+
     if (!inStock) {
       dispatch(
         showAlert({
@@ -261,21 +293,10 @@ function ProductDetail() {
     navigate("/order");
   };
 
-  // Add or remove product from backend wishlist
+  // Add or remove product from wishlist
   const handleWishlist = async () => {
     if (updatingWishlist) return;
-
-    if (!isAuthenticated) {
-      dispatch(
-        showAlert({
-          message: "Please login to manage your wishlist.",
-          type: "error",
-        })
-      );
-
-      navigate("/login");
-      return;
-    }
+    if (!requireLogin()) return;
 
     if (!productKey) {
       dispatch(
@@ -326,8 +347,11 @@ function ProductDetail() {
         error.response?.data || error
       );
 
-      // If the product already exists on the backend,
-      // refresh Redux with the actual backend wishlist.
+      if (isAuthError(error)) {
+        navigate("/login");
+        return;
+      }
+
       if (error.response?.status === 409) {
         dispatch(fetchWishlist());
 
@@ -385,10 +409,6 @@ function ProductDetail() {
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight mt-3 text-left">
               {productInfo.name}
             </h1>
-
-            {/* <div className="flex flex-wrap items-center gap-3 mt-3">
-              <StarRating rating={productInfo.rating} />
-            </div> */}
 
             {/* Price */}
             <div className="flex flex-wrap items-center gap-3 mt-4">

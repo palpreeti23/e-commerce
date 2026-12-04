@@ -92,31 +92,37 @@ useEffect(() => {
         <BrowserRouter>
           <AlertCard />
           <Routes>
-            <Route element={<Layout />}>
-              <Route path="/signup" element={<Signup />} />
-              <Route path="/login" element={<Login />} />
-              <Route element={<ProtectedRoute />}>
-                <Route path="/" element={<Home />} />
-                <Route path="/itemspage" element={<ItemsPage />} />
-                <Route path="/product/:id" element={<ProductDetail />} />
-                <Route path="/cart" element={<Cart />} />
-                <Route path="/wishlist" element={<WishList />} />
-                {/* <Route path="/login" element={<Login />} /> */}
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/order" element={<Order />} />
-                <Route path="/summary" element={<Summary />} />
-                <Route path="/order/:orderId" element={<OrderDetails />} />
-              </Route>
-            </Route>
-            <Route element={<AdminRoute />}>
-              <Route element={<AdminLayout />}>
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/users" element={<AdminUsers />} />
-                <Route path="/admin/products" element={<AdminProducts />} />
-                   <Route path="/admin/orders" element={<AdminOrders />} />
-              </Route>
-            </Route>
-          </Routes>
+  <Route element={<Layout />}>
+    {/* Public Routes - No login required */}
+    <Route path="/" element={<Home />} />
+    <Route path="/itemspage" element={<ItemsPage />} />
+    <Route path="/product/:id" element={<ProductDetail />} />
+
+    {/* Authentication Routes */}
+    <Route path="/signup" element={<Signup />} />
+    <Route path="/login" element={<Login />} />
+
+    {/* Protected Routes - Login required */}
+    <Route element={<ProtectedRoute />}>
+      <Route path="/cart" element={<Cart />} />
+      <Route path="/wishlist" element={<WishList />} />
+      <Route path="/profile" element={<Profile />} />
+      <Route path="/order" element={<Order />} />
+      <Route path="/summary" element={<Summary />} />
+      <Route path="/order/:orderId" element={<OrderDetails />} />
+    </Route>
+  </Route>
+
+  {/* Admin Routes */}
+  <Route element={<AdminRoute />}>
+    <Route element={<AdminLayout />}>
+      <Route path="/admin" element={<AdminDashboard />} />
+      <Route path="/admin/users" element={<AdminUsers />} />
+      <Route path="/admin/products" element={<AdminProducts />} />
+      <Route path="/admin/orders" element={<AdminOrders />} />
+    </Route>
+  </Route>
+</Routes>
         </BrowserRouter>
       </div>
     </div>
